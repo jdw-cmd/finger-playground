@@ -44,6 +44,7 @@ function loadAll() {
 // 음원 하나를 튼다. 돌려주는 stop(fade)로 부드럽게 끌 수 있다. 못 틀면 null.
 function play(name, { vol = 1, rate = 1, delay = 0, offset = 0 } = {}) {
   if (!ctx || muted) return null;
+  if (ctx.state !== 'running') wake();
   const buf = buffers.get(name);
   if (!buf || playing >= MAX_PLAYING) return null;
   const t0 = ctx.currentTime + delay;
@@ -94,14 +95,52 @@ function tone({ freq, type = 'sine', dur = 0.2, vol = 0.3, slide = 0, delay = 0 
   o.stop(t0 + dur + 0.05);
 }
 
+// ── 휴대폰에서 소리가 나게 하기 ─────────────────────────
+// 아이폰은 옆의 무음 스위치가 켜져 있으면 웹 효과음을 꺼 버린다. 소리 종류를 "재생"으로 알려 주거나
+// (새 아이폰), 소리 없는 음원을 계속 틀어 두면(예전 아이폰) 무음 스위치와 상관없이 소리가 난다.
+let keepAlive = null;
+function silentWav() {
+  const n = 2205; // 0.05초, 8비트 모노
+  const b = new Uint8Array(44 + n);
+  const v = new DataView(b.buffer);
+  const put = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 44100, true); v.setUint32(28, 44100, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  put(36, 'data'); v.setUint32(40, n, true);
+  b.fill(128, 44);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockPhone() {
+  try {
+    if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; }
+  } catch { /* 아래 방법으로 넘어간다 */ }
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!ios || keepAlive) return;
+  keepAlive = new Audio(silentWav());
+  keepAlive.loop = true;
+  keepAlive.setAttribute('playsinline', '');
+  keepAlive.play().catch(() => {});
+}
+// 전화·카메라 전환·다른 앱 때문에 소리가 멈췄으면 다시 깨운다
+function wake() {
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (keepAlive?.paused) keepAlive.play().catch(() => {});
+}
+
 export const sfx = {
   ready: null,
 
   init() {
-    if (ctx) { ctx.resume?.(); return; }
+    unlockPhone();
+    if (ctx) { wake(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC({ latencyHint: 'interactive' });
+    ctx.resume?.().catch(() => {});
+    for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    ctx.addEventListener?.('statechange', () => { if (ctx.state !== 'running') setTimeout(wake, 300); });
     // 여러 소리가 겹쳐도 찢어지지 않게 마지막에 살짝 눌러 준다
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
@@ -112,8 +151,6 @@ export const sfx = {
     master = ctx.createGain();
     master.gain.value = 0.9;
     master.connect(comp).connect(ctx.destination);
-    tap = ctx.createMediaStreamDestination();
-    comp.connect(tap);
     this.ready = loadAll();
   },
 

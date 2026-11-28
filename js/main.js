@@ -445,6 +445,8 @@ async function toggleRecord(btn) {
         : '화면 찍기를 취소했어요. 🎥 을 누르고 "이 탭"을 허용해 주세요', 6);
       return;
     }
+    // 아이폰: 마이크를 쓰는 동안에는 소리 종류를 "재생+녹음"으로 바꿔야 한다
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* 무시 */ }
     const mic = await captureMic();
     let canvas = null, g = null, videoTracks;
     if (screen) {
@@ -476,6 +478,7 @@ async function toggleRecord(btn) {
     recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     recorder.onstop = () => {
       stopTracks();
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 무시 */ }
       btn.querySelector('.emo').textContent = '🎥';
       els.rec.hidden = true;
       rec = null;
