@@ -1,0 +1,341 @@
+{
+ "format": "mp3",
+ "sounds": [
+  {
+   "name": "click",
+   "sound": "ui_pop/soft"
+  },
+  {
+   "name": "pinch",
+   "sound": "tap/soft"
+  },
+  {
+   "name": "whoosh",
+   "sound": "whoosh/soft"
+  },
+  {
+   "name": "swoosh",
+   "sound": "swoosh/out"
+  },
+  {
+   "name": "shutter",
+   "sound": "camera/shutter"
+  },
+  {
+   "name": "beep",
+   "sound": "countdown/beep"
+  },
+  {
+   "name": "tada",
+   "sound": "level_up/fanfare"
+  },
+  {
+   "name": "win",
+   "sound": "win/fanfare"
+  },
+  {
+   "name": "sparkle",
+   "sound": "gem/sparkle"
+  },
+  {
+   "name": "twinkle",
+   "sound": "like/twinkle"
+  },
+  {
+   "name": "coin",
+   "sound": "coin/bright"
+  },
+  {
+   "name": "pop",
+   "sound": "pop/bubble",
+   "n": 3
+  },
+  {
+   "name": "plop",
+   "sound": "pop/soft"
+  },
+  {
+   "name": "boom",
+   "sound": "explosion/small",
+   "n": 2
+  },
+  {
+   "name": "burst",
+   "sound": "sparkle/burst",
+   "n": 2
+  },
+  {
+   "name": "slice",
+   "sound": "sword/cut",
+   "n": 3
+  },
+  {
+   "name": "swish",
+   "sound": "swing/blade",
+   "n": 3
+  },
+  {
+   "name": "splash",
+   "sound": "splash/small",
+   "n": 2
+  },
+  {
+   "name": "bite",
+   "sound": "apple/bite"
+  },
+  {
+   "name": "toss",
+   "sound": "jump/soft"
+  },
+  {
+   "name": "boing",
+   "sound": "jump/spring"
+  },
+  {
+   "name": "kalimba_48",
+   "sound": "note/kalimba",
+   "pitch": "C3"
+  },
+  {
+   "name": "kalimba_52",
+   "sound": "note/kalimba",
+   "pitch": "E3"
+  },
+  {
+   "name": "kalimba_56",
+   "sound": "note/kalimba",
+   "pitch": "G#3"
+  },
+  {
+   "name": "kalimba_60",
+   "sound": "note/kalimba",
+   "pitch": "C4"
+  },
+  {
+   "name": "kalimba_64",
+   "sound": "note/kalimba",
+   "pitch": "E4"
+  },
+  {
+   "name": "kalimba_68",
+   "sound": "note/kalimba",
+   "pitch": "G#4"
+  },
+  {
+   "name": "kalimba_72",
+   "sound": "note/kalimba",
+   "pitch": "C5"
+  },
+  {
+   "name": "kalimba_76",
+   "sound": "note/kalimba",
+   "pitch": "E5"
+  },
+  {
+   "name": "kalimba_80",
+   "sound": "note/kalimba",
+   "pitch": "G#5"
+  },
+  {
+   "name": "kalimba_84",
+   "sound": "note/kalimba",
+   "pitch": "C6"
+  },
+  {
+   "name": "kalimba_88",
+   "sound": "note/kalimba",
+   "pitch": "E6"
+  },
+  {
+   "name": "piano_60",
+   "sound": "note/grand_piano",
+   "pitch": "C4",
+   "dur": 2.6
+  },
+  {
+   "name": "piano_63",
+   "sound": "note/grand_piano",
+   "pitch": "D#4",
+   "dur": 2.6
+  },
+  {
+   "name": "piano_66",
+   "sound": "note/grand_piano",
+   "pitch": "F#4",
+   "dur": 2.6
+  },
+  {
+   "name": "piano_69",
+   "sound": "note/grand_piano",
+   "pitch": "A4",
+   "dur": 2.6
+  },
+  {
+   "name": "piano_72",
+   "sound": "note/grand_piano",
+   "pitch": "C5",
+   "dur": 2.6
+  },
+  {
+   "name": "piano_75",
+   "sound": "note/grand_piano",
+   "pitch": "D#5",
+   "dur": 2.6
+  },
+  {
+   "name": "marimba_60",
+   "sound": "note/marimba",
+   "pitch": "C4",
+   "dur": 1.6
+  },
+  {
+   "name": "marimba_63",
+   "sound": "note/marimba",
+   "pitch": "D#4",
+   "dur": 1.6
+  },
+  {
+   "name": "marimba_66",
+   "sound": "note/marimba",
+   "pitch": "F#4",
+   "dur": 1.6
+  },
+  {
+   "name": "marimba_69",
+   "sound": "note/marimba",
+   "pitch": "A4",
+   "dur": 1.6
+  },
+  {
+   "name": "marimba_72",
+   "sound": "note/marimba",
+   "pitch": "C5",
+   "dur": 1.6
+  },
+  {
+   "name": "marimba_75",
+   "sound": "note/marimba",
+   "pitch": "D#5",
+   "dur": 1.6
+  },
+  {
+   "name": "musicbox_60",
+   "sound": "note/music_box",
+   "pitch": "C4",
+   "dur": 2.0
+  },
+  {
+   "name": "musicbox_63",
+   "sound": "note/music_box",
+   "pitch": "D#4",
+   "dur": 2.0
+  },
+  {
+   "name": "musicbox_66",
+   "sound": "note/music_box",
+   "pitch": "F#4",
+   "dur": 2.0
+  },
+  {
+   "name": "musicbox_69",
+   "sound": "note/music_box",
+   "pitch": "A4",
+   "dur": 2.0
+  },
+  {
+   "name": "musicbox_72",
+   "sound": "note/music_box",
+   "pitch": "C5",
+   "dur": 2.0
+  },
+  {
+   "name": "musicbox_75",
+   "sound": "note/music_box",
+   "pitch": "D#5",
+   "dur": 2.0
+  },
+  {
+   "name": "piano_78",
+   "sound": "note/grand_piano",
+   "pitch": "F#5",
+   "dur": 2.6
+  },
+  {
+   "name": "piano_81",
+   "sound": "note/grand_piano",
+   "pitch": "A5",
+   "dur": 2.6
+  },
+  {
+   "name": "piano_84",
+   "sound": "note/grand_piano",
+   "pitch": "C6",
+   "dur": 2.6
+  },
+  {
+   "name": "marimba_78",
+   "sound": "note/marimba",
+   "pitch": "F#5",
+   "dur": 1.6
+  },
+  {
+   "name": "marimba_81",
+   "sound": "note/marimba",
+   "pitch": "A5",
+   "dur": 1.6
+  },
+  {
+   "name": "marimba_84",
+   "sound": "note/marimba",
+   "pitch": "C6",
+   "dur": 1.6
+  },
+  {
+   "name": "musicbox_78",
+   "sound": "note/music_box",
+   "pitch": "F#5",
+   "dur": 2.0
+  },
+  {
+   "name": "musicbox_81",
+   "sound": "note/music_box",
+   "pitch": "A5",
+   "dur": 2.0
+  },
+  {
+   "name": "musicbox_84",
+   "sound": "note/music_box",
+   "pitch": "C6",
+   "dur": 2.0
+  },
+  {
+   "name": "bomb",
+   "sound": "explosion/near"
+  },
+  {
+   "name": "fuse",
+   "sound": "shine/match"
+  },
+  {
+   "name": "munch",
+   "sound": "apple/bite",
+   "n": 2
+  },
+  {
+   "name": "rocket",
+   "sound": "whoosh/pass"
+  },
+  {
+   "name": "armor",
+   "sound": "hit/metal"
+  },
+  {
+   "name": "clank",
+   "sound": "shield/block"
+  },
+  {
+   "name": "thud",
+   "sound": "hurt/thud"
+  }
+ ]
+}

@@ -1,0 +1,986 @@
+{
+ "theme": null,
+ "format": "mp3",
+ "formats": [
+  "mp3"
+ ],
+ "sounds": [
+  {
+   "name": "click",
+   "file": "click.mp3",
+   "files": [
+    "click.mp3"
+   ],
+   "sound": "ui_pop/soft",
+   "dur_s": 0.179,
+   "lufs_max": -21.6,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "pinch",
+   "file": "pinch.mp3",
+   "files": [
+    "pinch.mp3"
+   ],
+   "sound": "tap/soft",
+   "dur_s": 0.13,
+   "lufs_max": -23.3,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "whoosh",
+   "file": "whoosh.mp3",
+   "files": [
+    "whoosh.mp3"
+   ],
+   "sound": "whoosh/soft",
+   "dur_s": 0.39,
+   "lufs_max": -18.2,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 3,
+    "recording": "recording 1 of 3"
+   }
+  },
+  {
+   "name": "swoosh",
+   "file": "swoosh.mp3",
+   "files": [
+    "swoosh.mp3"
+   ],
+   "sound": "swoosh/out",
+   "dur_s": 0.969,
+   "lufs_max": -17.9,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 2,
+    "of": 4,
+    "recording": "recording 2 of 4"
+   }
+  },
+  {
+   "name": "shutter",
+   "file": "shutter.mp3",
+   "files": [
+    "shutter.mp3"
+   ],
+   "sound": "camera/shutter",
+   "dur_s": 0.394,
+   "lufs_max": -14.7,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 3,
+    "of": 5,
+    "recording": "recording 3 of 5"
+   }
+  },
+  {
+   "name": "beep",
+   "file": "beep.mp3",
+   "files": [
+    "beep.mp3"
+   ],
+   "sound": "countdown/beep",
+   "dur_s": 0.377,
+   "lufs_max": -18.2,
+   "loop": false,
+   "ok": true,
+   "pitch": "A5"
+  },
+  {
+   "name": "tada",
+   "file": "tada.mp3",
+   "files": [
+    "tada.mp3"
+   ],
+   "sound": "level_up/fanfare",
+   "dur_s": 2.599,
+   "lufs_max": -16.0,
+   "loop": false,
+   "ok": true,
+   "pitch": "G5"
+  },
+  {
+   "name": "win",
+   "file": "win.mp3",
+   "files": [
+    "win.mp3"
+   ],
+   "sound": "win/fanfare",
+   "dur_s": 2.902,
+   "lufs_max": -16.0,
+   "loop": false,
+   "ok": true,
+   "pitch": "C5"
+  },
+  {
+   "name": "sparkle",
+   "file": "sparkle.mp3",
+   "files": [
+    "sparkle.mp3"
+   ],
+   "sound": "gem/sparkle",
+   "dur_s": 1.012,
+   "lufs_max": -14.0,
+   "loop": false,
+   "ok": true,
+   "pitch": "E6"
+  },
+  {
+   "name": "twinkle",
+   "file": "twinkle.mp3",
+   "files": [
+    "twinkle.mp3"
+   ],
+   "sound": "like/twinkle",
+   "dur_s": 1.774,
+   "lufs_max": -17.1,
+   "loop": false,
+   "ok": true,
+   "pitch": "C6"
+  },
+  {
+   "name": "coin",
+   "file": "coin.mp3",
+   "files": [
+    "coin.mp3"
+   ],
+   "sound": "coin/bright",
+   "dur_s": 0.691,
+   "lufs_max": -15.4,
+   "loop": false,
+   "ok": true,
+   "pitch": "B5"
+  },
+  {
+   "name": "pop_1",
+   "file": "pop_1.mp3",
+   "files": [
+    "pop_1.mp3"
+   ],
+   "sound": "pop/bubble",
+   "dur_s": 0.319,
+   "lufs_max": -21.6,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "pop_2",
+   "file": "pop_2.mp3",
+   "files": [
+    "pop_2.mp3"
+   ],
+   "sound": "pop/bubble",
+   "dur_s": 0.308,
+   "lufs_max": -21.4,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "pop_3",
+   "file": "pop_3.mp3",
+   "files": [
+    "pop_3.mp3"
+   ],
+   "sound": "pop/bubble",
+   "dur_s": 0.318,
+   "lufs_max": -21.4,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "plop",
+   "file": "plop.mp3",
+   "files": [
+    "plop.mp3"
+   ],
+   "sound": "pop/soft",
+   "dur_s": 0.274,
+   "lufs_max": -21.2,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "boom_1",
+   "file": "boom_1.mp3",
+   "files": [
+    "boom_1.mp3"
+   ],
+   "sound": "explosion/small",
+   "dur_s": 0.635,
+   "lufs_max": -20.6,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "boom_2",
+   "file": "boom_2.mp3",
+   "files": [
+    "boom_2.mp3"
+   ],
+   "sound": "explosion/small",
+   "dur_s": 0.64,
+   "lufs_max": -21.6,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "burst_1",
+   "file": "burst_1.mp3",
+   "files": [
+    "burst_1.mp3"
+   ],
+   "sound": "sparkle/burst",
+   "dur_s": 0.787,
+   "lufs_max": -14.3,
+   "loop": false,
+   "ok": true,
+   "pitch": "C7"
+  },
+  {
+   "name": "burst_2",
+   "file": "burst_2.mp3",
+   "files": [
+    "burst_2.mp3"
+   ],
+   "sound": "sparkle/burst",
+   "dur_s": 0.686,
+   "lufs_max": -15.1,
+   "loop": false,
+   "ok": true,
+   "pitch": "C7"
+  },
+  {
+   "name": "slice_1",
+   "file": "slice_1.mp3",
+   "files": [
+    "slice_1.mp3"
+   ],
+   "sound": "sword/cut",
+   "dur_s": 0.775,
+   "lufs_max": -17.4,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 1,
+    "recording": "recording 1 of 1"
+   }
+  },
+  {
+   "name": "slice_2",
+   "file": "slice_2.mp3",
+   "files": [
+    "slice_2.mp3"
+   ],
+   "sound": "sword/cut",
+   "dur_s": 0.782,
+   "lufs_max": -17.4,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 1,
+    "recording": "recording 1 of 1"
+   }
+  },
+  {
+   "name": "slice_3",
+   "file": "slice_3.mp3",
+   "files": [
+    "slice_3.mp3"
+   ],
+   "sound": "sword/cut",
+   "dur_s": 0.78,
+   "lufs_max": -16.7,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 1,
+    "recording": "recording 1 of 1"
+   }
+  },
+  {
+   "name": "swish_1",
+   "file": "swish_1.mp3",
+   "files": [
+    "swish_1.mp3"
+   ],
+   "sound": "swing/blade",
+   "dur_s": 0.379,
+   "lufs_max": -20.0,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "swish_2",
+   "file": "swish_2.mp3",
+   "files": [
+    "swish_2.mp3"
+   ],
+   "sound": "swing/blade",
+   "dur_s": 0.356,
+   "lufs_max": -20.3,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "swish_3",
+   "file": "swish_3.mp3",
+   "files": [
+    "swish_3.mp3"
+   ],
+   "sound": "swing/blade",
+   "dur_s": 0.367,
+   "lufs_max": -20.0,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "splash_1",
+   "file": "splash_1.mp3",
+   "files": [
+    "splash_1.mp3"
+   ],
+   "sound": "splash/small",
+   "dur_s": 0.637,
+   "lufs_max": -18.9,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "splash_2",
+   "file": "splash_2.mp3",
+   "files": [
+    "splash_2.mp3"
+   ],
+   "sound": "splash/small",
+   "dur_s": 0.566,
+   "lufs_max": -17.7,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "bite",
+   "file": "bite.mp3",
+   "files": [
+    "bite.mp3"
+   ],
+   "sound": "apple/bite",
+   "dur_s": 0.562,
+   "lufs_max": -16.7,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 2,
+    "recording": "recording 1 of 2"
+   }
+  },
+  {
+   "name": "toss",
+   "file": "toss.mp3",
+   "files": [
+    "toss.mp3"
+   ],
+   "sound": "jump/soft",
+   "dur_s": 0.427,
+   "lufs_max": -17.5,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "boing",
+   "file": "boing.mp3",
+   "files": [
+    "boing.mp3"
+   ],
+   "sound": "jump/spring",
+   "dur_s": 0.708,
+   "lufs_max": -19.2,
+   "loop": false,
+   "ok": true
+  },
+  {
+   "name": "kalimba_48",
+   "file": "kalimba_48.mp3",
+   "files": [
+    "kalimba_48.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.473,
+   "lufs_max": -17.8,
+   "loop": false,
+   "ok": true,
+   "pitch": "C3"
+  },
+  {
+   "name": "kalimba_52",
+   "file": "kalimba_52.mp3",
+   "files": [
+    "kalimba_52.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.464,
+   "lufs_max": -17.1,
+   "loop": false,
+   "ok": true,
+   "pitch": "E3"
+  },
+  {
+   "name": "kalimba_56",
+   "file": "kalimba_56.mp3",
+   "files": [
+    "kalimba_56.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.531,
+   "lufs_max": -16.1,
+   "loop": false,
+   "ok": true,
+   "pitch": "Ab3"
+  },
+  {
+   "name": "kalimba_60",
+   "file": "kalimba_60.mp3",
+   "files": [
+    "kalimba_60.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.474,
+   "lufs_max": -18.1,
+   "loop": false,
+   "ok": true,
+   "pitch": "C4"
+  },
+  {
+   "name": "kalimba_64",
+   "file": "kalimba_64.mp3",
+   "files": [
+    "kalimba_64.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.459,
+   "lufs_max": -17.1,
+   "loop": false,
+   "ok": true,
+   "pitch": "E4"
+  },
+  {
+   "name": "kalimba_68",
+   "file": "kalimba_68.mp3",
+   "files": [
+    "kalimba_68.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.461,
+   "lufs_max": -17.4,
+   "loop": false,
+   "ok": true,
+   "pitch": "Ab4"
+  },
+  {
+   "name": "kalimba_72",
+   "file": "kalimba_72.mp3",
+   "files": [
+    "kalimba_72.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.249,
+   "lufs_max": -19.0,
+   "loop": false,
+   "ok": true,
+   "pitch": "C5"
+  },
+  {
+   "name": "kalimba_76",
+   "file": "kalimba_76.mp3",
+   "files": [
+    "kalimba_76.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 1.067,
+   "lufs_max": -18.7,
+   "loop": false,
+   "ok": true,
+   "pitch": "E5"
+  },
+  {
+   "name": "kalimba_80",
+   "file": "kalimba_80.mp3",
+   "files": [
+    "kalimba_80.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 0.784,
+   "lufs_max": -19.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "Ab5"
+  },
+  {
+   "name": "kalimba_84",
+   "file": "kalimba_84.mp3",
+   "files": [
+    "kalimba_84.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 0.635,
+   "lufs_max": -19.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "C6"
+  },
+  {
+   "name": "kalimba_88",
+   "file": "kalimba_88.mp3",
+   "files": [
+    "kalimba_88.mp3"
+   ],
+   "sound": "note/kalimba",
+   "dur_s": 0.477,
+   "lufs_max": -20.2,
+   "loop": false,
+   "ok": true,
+   "pitch": "E6"
+  },
+  {
+   "name": "piano_60",
+   "file": "piano_60.mp3",
+   "files": [
+    "piano_60.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.79,
+   "lufs_max": -17.3,
+   "loop": false,
+   "ok": true,
+   "pitch": "C4"
+  },
+  {
+   "name": "piano_63",
+   "file": "piano_63.mp3",
+   "files": [
+    "piano_63.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.875,
+   "lufs_max": -17.3,
+   "loop": false,
+   "ok": true,
+   "pitch": "Eb4"
+  },
+  {
+   "name": "piano_66",
+   "file": "piano_66.mp3",
+   "files": [
+    "piano_66.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.79,
+   "lufs_max": -16.5,
+   "loop": false,
+   "ok": true,
+   "pitch": "F#4"
+  },
+  {
+   "name": "piano_69",
+   "file": "piano_69.mp3",
+   "files": [
+    "piano_69.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.745,
+   "lufs_max": -17.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "A4"
+  },
+  {
+   "name": "piano_72",
+   "file": "piano_72.mp3",
+   "files": [
+    "piano_72.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.806,
+   "lufs_max": -18.0,
+   "loop": false,
+   "ok": true,
+   "pitch": "C5"
+  },
+  {
+   "name": "piano_75",
+   "file": "piano_75.mp3",
+   "files": [
+    "piano_75.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.845,
+   "lufs_max": -17.5,
+   "loop": false,
+   "ok": true,
+   "pitch": "Eb5"
+  },
+  {
+   "name": "marimba_60",
+   "file": "marimba_60.mp3",
+   "files": [
+    "marimba_60.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.813,
+   "lufs_max": -16.7,
+   "loop": false,
+   "ok": true,
+   "pitch": "C4"
+  },
+  {
+   "name": "marimba_63",
+   "file": "marimba_63.mp3",
+   "files": [
+    "marimba_63.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.756,
+   "lufs_max": -17.2,
+   "loop": false,
+   "ok": true,
+   "pitch": "Eb4"
+  },
+  {
+   "name": "marimba_66",
+   "file": "marimba_66.mp3",
+   "files": [
+    "marimba_66.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.744,
+   "lufs_max": -17.2,
+   "loop": false,
+   "ok": true,
+   "pitch": "F#4"
+  },
+  {
+   "name": "marimba_69",
+   "file": "marimba_69.mp3",
+   "files": [
+    "marimba_69.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.704,
+   "lufs_max": -16.9,
+   "loop": false,
+   "ok": true,
+   "pitch": "A4"
+  },
+  {
+   "name": "marimba_72",
+   "file": "marimba_72.mp3",
+   "files": [
+    "marimba_72.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.694,
+   "lufs_max": -17.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "C5"
+  },
+  {
+   "name": "marimba_75",
+   "file": "marimba_75.mp3",
+   "files": [
+    "marimba_75.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.688,
+   "lufs_max": -17.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "Eb5"
+  },
+  {
+   "name": "musicbox_60",
+   "file": "musicbox_60.mp3",
+   "files": [
+    "musicbox_60.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.119,
+   "lufs_max": -15.5,
+   "loop": false,
+   "ok": true,
+   "pitch": "C4"
+  },
+  {
+   "name": "musicbox_63",
+   "file": "musicbox_63.mp3",
+   "files": [
+    "musicbox_63.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.094,
+   "lufs_max": -15.5,
+   "loop": false,
+   "ok": true,
+   "pitch": "Eb4"
+  },
+  {
+   "name": "musicbox_66",
+   "file": "musicbox_66.mp3",
+   "files": [
+    "musicbox_66.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.078,
+   "lufs_max": -15.9,
+   "loop": false,
+   "ok": true,
+   "pitch": "F#4"
+  },
+  {
+   "name": "musicbox_69",
+   "file": "musicbox_69.mp3",
+   "files": [
+    "musicbox_69.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.082,
+   "lufs_max": -15.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "A4"
+  },
+  {
+   "name": "musicbox_72",
+   "file": "musicbox_72.mp3",
+   "files": [
+    "musicbox_72.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.075,
+   "lufs_max": -16.1,
+   "loop": false,
+   "ok": true,
+   "pitch": "C5"
+  },
+  {
+   "name": "musicbox_75",
+   "file": "musicbox_75.mp3",
+   "files": [
+    "musicbox_75.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.055,
+   "lufs_max": -16.7,
+   "loop": false,
+   "ok": true,
+   "pitch": "Eb5"
+  },
+  {
+   "name": "piano_78",
+   "file": "piano_78.mp3",
+   "files": [
+    "piano_78.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.888,
+   "lufs_max": -17.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "F#5"
+  },
+  {
+   "name": "piano_81",
+   "file": "piano_81.mp3",
+   "files": [
+    "piano_81.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.736,
+   "lufs_max": -16.5,
+   "loop": false,
+   "ok": true,
+   "pitch": "A5"
+  },
+  {
+   "name": "piano_84",
+   "file": "piano_84.mp3",
+   "files": [
+    "piano_84.mp3"
+   ],
+   "sound": "note/grand_piano",
+   "dur_s": 2.761,
+   "lufs_max": -18.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "C6"
+  },
+  {
+   "name": "marimba_78",
+   "file": "marimba_78.mp3",
+   "files": [
+    "marimba_78.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.3,
+   "lufs_max": -18.2,
+   "loop": false,
+   "ok": true,
+   "pitch": "F#5"
+  },
+  {
+   "name": "marimba_81",
+   "file": "marimba_81.mp3",
+   "files": [
+    "marimba_81.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 1.286,
+   "lufs_max": -17.8,
+   "loop": false,
+   "ok": true,
+   "pitch": "A5"
+  },
+  {
+   "name": "marimba_84",
+   "file": "marimba_84.mp3",
+   "files": [
+    "marimba_84.mp3"
+   ],
+   "sound": "note/marimba",
+   "dur_s": 0.994,
+   "lufs_max": -17.9,
+   "loop": false,
+   "ok": true,
+   "pitch": "C6"
+  },
+  {
+   "name": "musicbox_78",
+   "file": "musicbox_78.mp3",
+   "files": [
+    "musicbox_78.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.049,
+   "lufs_max": -16.4,
+   "loop": false,
+   "ok": true,
+   "pitch": "F#5"
+  },
+  {
+   "name": "musicbox_81",
+   "file": "musicbox_81.mp3",
+   "files": [
+    "musicbox_81.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 2.047,
+   "lufs_max": -16.6,
+   "loop": false,
+   "ok": true,
+   "pitch": "A5"
+  },
+  {
+   "name": "musicbox_84",
+   "file": "musicbox_84.mp3",
+   "files": [
+    "musicbox_84.mp3"
+   ],
+   "sound": "note/music_box",
+   "dur_s": 1.853,
+   "lufs_max": -16.4,
+   "loop": false,
+   "ok": true,
+   "pitch": "C6"
+  },
+  {
+   "name": "bomb",
+   "file": "bomb.mp3",
+   "files": [
+    "bomb.mp3"
+   ],
+   "sound": "explosion/near",
+   "dur_s": 1.487,
+   "lufs_max": -19.5,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 1,
+    "recording": "recording 1 of 1"
+   }
+  },
+  {
+   "name": "fuse",
+   "file": "fuse.mp3",
+   "files": [
+    "fuse.mp3"
+   ],
+   "sound": "shine/match",
+   "dur_s": 0.335,
+   "lufs_max": -18.2,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 1,
+    "recording": "recording 1 of 1"
+   }
+  },
+  {
+   "name": "munch_1",
+   "file": "munch_1.mp3",
+   "files": [
+    "munch_1.mp3"
+   ],
+   "sound": "apple/bite",
+   "dur_s": 1.04,
+   "lufs_max": -19.3,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 2,
+    "of": 2,
+    "recording": "recording 2 of 2"
+   }
+  },
+  {
+   "name": "munch_2",
+   "file": "munch_2.mp3",
+   "files": [
+    "munch_2.mp3"
+   ],
+   "sound": "apple/bite",
+   "dur_s": 0.563,
+   "lufs_max": -16.6,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 2,
+    "recording": "recording 1 of 2"
+   }
+  },
+  {
+   "name": "rocket",
+   "file": "rocket.mp3",
+   "files": [
+    "rocket.mp3"
+   ],
+   "sound": "whoosh/pass",
+   "dur_s": 1.469,
+   "lufs_max": -15.8,
+   "loop": false,
+   "ok": true
+  }
+ ]
+}
