@@ -180,9 +180,12 @@ function showGuide(id, then) {
   closeGuide();
   const m = modes.find((x) => x.id === id);
   const steps = g.steps.slice(0, 3); // 언제나 세 장 이하 (마우스 연습 방법은 아래 설명에 나온다)
+  // 놀이 방법은 그 놀이 썸네일의 색이 펼쳐진 것처럼 보인다 (첫 안내는 배우기 색)
+  const cat = CATS.find((c) => c.id === LIST.find((x) => x.mode.id === id)?.cat);
+  const color = cat ? cat.color : C.blue;
   const el = document.createElement('div');
   el.id = 'guide';
-  el.innerHTML = `<div class="story" role="dialog" aria-label="놀이 방법">
+  el.innerHTML = `<div class="story" role="dialog" aria-label="놀이 방법" style="--story: ${color}">
     <div class="bars">${steps.map(() => '<i><b></b></i>').join('')}</div>
     <p class="who"><span class="avatar" aria-hidden="true">${m ? m.emoji : '🖐️'}</span><span>${g.title || m.name}</span><span>놀이 방법</span></p>
     <div class="slide"></div>

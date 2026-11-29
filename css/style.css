@@ -496,34 +496,38 @@ body.home #dock, body.home #rail, body.home #score, body.home #back, body.home #
   display: grid;
   place-items: center;
   padding: calc(var(--top-safe) + 14px) 14px calc(var(--bottom-safe) + 14px);
-  background: rgba(13, 13, 18, 0.5);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(13, 13, 18, 0.34);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
+/* 놀이 방법 카드: 그 놀이 썸네일의 색(게임 산호, 배우기 코발트, 놀이 보라)이 펼쳐진 스토리.
+   내용만큼만 커서 뒤로 카메라 화면이 보인다. */
 .story {
   width: min(440px, 100%);
-  height: min(700px, 100%);
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   padding: 14px 18px 18px;
   border-radius: 26px;
-  background: var(--ink);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  background: var(--story, var(--blue));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
   animation: rise 0.36s var(--ease-out);
 }
 .story .bars { display: flex; gap: 4px; }
-.story .bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.24); overflow: hidden; }
-.story .bars b { display: block; height: 100%; background: var(--lime); transform: scaleX(0); transform-origin: left center; }
-.story .who { display: flex; align-items: center; gap: 8px; margin-top: 14px; font: 700 14px/1 var(--ui); }
-.story .who span:last-child { color: rgba(255, 255, 255, 0.6); font-weight: 600; }
-.story .slide { flex: 1; min-height: 0; display: grid; place-items: center; align-content: center; gap: 22px; text-align: center; padding: 0 6px; }
+.story .bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.38); overflow: hidden; }
+.story .bars b { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left center; }
+.story .who { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font: 700 14px/1 var(--ui); }
+.story .who span:last-child { color: rgba(255, 255, 255, 0.82); font-weight: 600; }
+.story .slide { min-height: 0; display: grid; place-items: center; align-content: center; gap: 18px; text-align: center; padding: 34px 6px 32px; }
 .story .slide.in { animation: rise 0.36s var(--ease-out); }
-.story .big { font-size: clamp(64px, 14vmin, 110px); line-height: 1; }
-.story .slide p { margin: 0; font: 700 clamp(18px, 2.6vmin, 22px)/1.5 var(--ui); text-wrap: balance; }
+.story .slide.in .big { animation: pop 0.5s var(--ease-snap); }
+@keyframes pop { 0% { transform: scale(0.6) rotate(-8deg); } 60% { transform: scale(1.08) rotate(3deg); } 100% { transform: none; } }
+.story .big { font-size: clamp(76px, 16vmin, 120px); line-height: 1; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.25)); }
+.story .slide p { margin: 0; font: 800 clamp(19px, 2.6vmin, 23px)/1.48 var(--ui); text-wrap: balance; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); }
 .story .slide p b { font-weight: 900; }
 .story .row { display: flex; gap: 10px; }
-.story .row .btn { flex: 1; min-height: 56px; font-size: 18px; font-weight: 800; }
-.story .row .btn:not(.active) { background: var(--soft); }
+.story .row .btn { flex: 1; min-height: 56px; font-size: 18px; font-weight: 800; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18); }
+.story .row .btn:not(.active) { background: rgba(255, 255, 255, 0.22); }
 
 /* ── 이름 입력 창 (과일 자르기) ─────────────────────── */
 #names {
@@ -705,8 +709,9 @@ body.home #dock, body.home #rail, body.home #score, body.home #back, body.home #
   .fact .ico { width: 40px; height: 40px; }
   .fact > span:last-child { display: none; }
   .cta { height: 52px; }
-  .story { height: 100%; }
-  .story .slide { gap: 10px; }
+  .story .slide { gap: 8px; padding: 12px 6px 14px; }
+  .story .big { font-size: 56px; }
+  .story .row .btn { min-height: 46px; }
 }
 @media (max-width: 420px) {
   #start .cap { left: 18px; right: 80px; }
