@@ -4,6 +4,7 @@
 // (3D 라이브러리 없이, 점들을 직접 원근 투영해서 그린다)
 
 import { MAX_HANDS } from '../hands.js';
+import { label, font, C } from '../ui.js';
 
 const COLORS = [
   { id: 'red', c: '#ff5470' },
@@ -230,15 +231,12 @@ export function createDrawMode() {
           st.grab = null;
           st.vx = st.vy = 0;
           fx.save();
-          fx.strokeStyle = '#66e8ff';
+          fx.strokeStyle = C.accent;
           fx.lineWidth = 4;
           fx.setLineDash([14, 10]);
           fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); fx.stroke();
           fx.setLineDash([]);
-          fx.font = '30px Jua, sans-serif';
-          fx.textAlign = 'center';
-          fx.fillStyle = '#fff';
-          fx.fillText(`× ${zoom.toFixed(1)}`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 18);
+          label(fx, `× ${zoom.toFixed(1)}`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 22, { size: 26, weight: 900 });
           fx.restore();
         } else if (pin.length === 1) {
           st.two = null;
@@ -311,7 +309,7 @@ export function createDrawMode() {
       if (!viewing) {
         fx.save();
         fx.textAlign = 'center';
-        fx.font = '18px Jua, sans-serif';
+        fx.font = font(16, 800);
         for (const h of hands) {
           if (h.stale) continue;
           const p = h.pinchPos;

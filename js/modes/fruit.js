@@ -5,6 +5,7 @@
 // 여러 번 빠르게 그어야(연타) 터진다.
 
 import { MAX_HANDS, fingerColor } from '../hands.js';
+import { label, C } from '../ui.js';
 
 const FRUITS = [
   { e: '🍎', juice: '#ff5a5a', flesh: '#fff3d6' },
@@ -86,10 +87,10 @@ export function createFruitMode() {
   const bestOf = (name) => store.players[name]?.best || 0;
 
   function showScore(app, bump) {
-    const who = me() ? `👤 ${me()}  ` : '';
-    const text = round ? `${who}⭐ ${score}  ⏱️ ${Math.ceil(round.left)}` : `${who}⭐ ${score}`;
+    const who = me() ? `${me()} · ` : '';
+    const text = round ? `${who}${score}점 · ${Math.ceil(round.left)}초` : `${who}${score}점`;
     if (bump) app.setScore(text);
-    else app.els.score.textContent = text;
+    else app.setScore(text);
   }
 
   // 왼쪽에 기록판을 보여 준다. 이름을 누르면 그 사람 차례가 된다.
@@ -242,6 +243,7 @@ export function createFruitMode() {
     spawnT = 0.4;
     round = null;
     if (roundBtn) roundBtn.querySelector('.lbl').textContent = '60초 도전';
+    app.setProgress(null);
     showScore(app, true);
   }
 
@@ -417,6 +419,7 @@ export function createFruitMode() {
         const prev = Math.ceil(round.left);
         round.left -= dt;
         const now = Math.ceil(round.left);
+        app.setProgress((ROUND_SECONDS - Math.max(0, round.left)) / ROUND_SECONDS);
         if (round.left <= 0) endRound(app);
         else if (now !== prev) {
           showScore(app, false);
@@ -493,13 +496,13 @@ export function createFruitMode() {
         ctx.beginPath();
         ctx.arc(m.x, m.y, r, 0, 7);
         ctx.lineWidth = m.open ? 6 : 3;
-        ctx.strokeStyle = m.open ? '#ffe14d' : 'rgba(255, 255, 255, 0.6)';
+        ctx.strokeStyle = m.open ? C.accent : 'rgba(255, 255, 255, 0.6)';
         ctx.setLineDash(m.open ? [] : [8, 8]);
         ctx.stroke();
         ctx.setLineDash([]);
         if (m.open) {
           ctx.globalAlpha = 0.22;
-          ctx.fillStyle = '#ffe14d';
+          ctx.fillStyle = C.accent;
           ctx.fill();
           ctx.globalAlpha = 1;
         }
@@ -568,19 +571,11 @@ export function createFruitMode() {
         if (!bonus.leaving) {
           // 남은 힘(막대)과 남은 시간
           const bw = f.r * 1.8, bh = Math.max(10, f.r * 0.1), bx = f.x - bw / 2, by = f.y - f.r * 1.45;
-          ctx.fillStyle = 'rgba(13, 16, 48, 0.7)';
-          ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
-          ctx.fillStyle = '#ffe14d';
-          ctx.fillRect(bx, by, bw * (bonus.hp / bonus.max), bh);
-          ctx.font = `${Math.round(f.r * 0.28)}px Jua, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'bottom';
-          ctx.lineWidth = 6;
-          ctx.strokeStyle = 'rgba(13, 16, 48, 0.75)';
-          const label = `연타! ⏱️ ${Math.ceil(bonus.left)}`;
-          ctx.strokeText(label, f.x, by - 8);
-          ctx.fillStyle = '#fff';
-          ctx.fillText(label, f.x, by - 8);
+          ctx.fillStyle = 'rgba(13, 13, 18, 0.6)';
+          ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, bw + 6, bh + 6, (bh + 6) / 2); ctx.fill();
+          ctx.fillStyle = C.accent;
+          ctx.beginPath(); ctx.roundRect(bx, by, Math.max(bh, bw * (bonus.hp / bonus.max)), bh, bh / 2); ctx.fill();
+          label(ctx, `연타! ${Math.ceil(bonus.left)}초`, f.x, by - 10, { size: f.r * 0.26, weight: 900, baseline: 'bottom', big: true });
         } else if (f.y > app.H + f.r * 1.5) {
           bonus = null;
           bonusT = 18 + Math.random() * 8;
@@ -630,16 +625,14 @@ export function createFruitMode() {
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 1;
       for (const p of popups) {
         p.life -= dt;
         p.y -= 70 * dt;
-        ctx.globalAlpha = Math.min(1, Math.max(0, p.life) * 2.5);
-        ctx.font = `${p.gold ? 50 : 40}px Jua, sans-serif`;
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = 'rgba(13, 16, 48, 0.75)';
-        ctx.strokeText(p.text, p.x, p.y);
-        ctx.fillStyle = p.bad ? '#ff6b6b' : p.gold ? '#ffe14d' : '#fff';
-        ctx.fillText(p.text, p.x, p.y);
+        label(ctx, p.text, p.x, p.y, {
+          size: p.gold ? 46 : 36, weight: 900, color: p.bad ? C.bad : p.gold ? C.accent : C.white,
+          alpha: Math.min(1, Math.max(0, p.life) * 2.5),
+        });
       }
       popups = popups.filter((p) => p.life > 0);
 

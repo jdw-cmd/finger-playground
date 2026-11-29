@@ -2,6 +2,8 @@
 // 한 손 집기 = 둘러보기 / 두 손 집기 = 벌리면 가까이, 모으면 멀리 / 버튼 = 다음 행성으로 날아가기
 // (거리와 크기는 한 화면에 보이도록 줄인 것이라 실제 비율과 다르다)
 
+import { label, C } from '../ui.js';
+
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -270,8 +272,8 @@ export function createSpaceMode() {
         }
         st.grab = null;
         fx.save();
-        fx.strokeStyle = '#ffe14d';
-        fx.shadowColor = '#ffe14d';
+        fx.strokeStyle = C.accent;
+        fx.shadowColor = C.accent;
         fx.shadowBlur = 16;
         fx.lineWidth = 4;
         fx.setLineDash([14, 10]);
@@ -287,8 +289,8 @@ export function createSpaceMode() {
         }
         st.grab = { slot: h.slot, x: p.x, y: p.y };
         fx.save();
-        fx.strokeStyle = '#ffe14d';
-        fx.shadowColor = '#ffe14d';
+        fx.strokeStyle = C.accent;
+        fx.shadowColor = C.accent;
         fx.shadowBlur = 16;
         fx.lineWidth = 4;
         fx.beginPath(); fx.arc(p.x, p.y, 26 + Math.sin(t * 8) * 3, 0, 7); fx.stroke();
@@ -326,13 +328,9 @@ export function createSpaceMode() {
         const x = (tmp.x * 0.5 + 0.5) * app.W, y = (-tmp.y * 0.5 + 0.5) * app.H;
         const pr = (b.r / depth) * f; // 화면에서의 반지름
         const on = i === focusIdx;
-        fx.font = `${on ? 30 : 20}px Jua, sans-serif`;
-        fx.globalAlpha = on ? 1 : 0.85;
-        fx.lineWidth = 5;
-        fx.strokeStyle = 'rgba(5, 6, 22, 0.85)';
-        fx.strokeText(b.name, x, y - pr - 8);
-        fx.fillStyle = on ? '#ffe14d' : '#fff';
-        fx.fillText(b.name, x, y - pr - 8);
+        label(fx, b.name, x, y - pr - 10, {
+          size: on ? 26 : 17, weight: on ? 900 : 700, color: on ? C.accent : C.white, alpha: on ? 1 : 0.85, baseline: 'bottom',
+        });
       }
       fx.restore();
     },

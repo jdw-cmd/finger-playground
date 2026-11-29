@@ -2,6 +2,8 @@
 // 한 손 집기 = 돌리기 / 두 손 집기 = 크기·기울기·위치 바꾸기
 // 같은 틀로 놀이 두 개를 만든다: 장난감(🚀 3D 장난감)과 분자 모형(⚗️ 분자).
 
+import { label, C } from '../ui.js';
+
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -550,17 +552,15 @@ export function createToyMode(variant = 'toy') {
         st.vx = st.vy = 0;
 
         fx.save();
-        fx.strokeStyle = '#66e8ff';
-        fx.shadowColor = '#66e8ff';
+        fx.strokeStyle = C.accent;
+        fx.shadowColor = C.accent;
         fx.shadowBlur = 16;
         fx.lineWidth = 4;
         fx.setLineDash([14, 10]);
         fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); fx.stroke();
         fx.setLineDash([]);
-        fx.font = '30px Jua, sans-serif';
-        fx.textAlign = 'center';
-        fx.fillStyle = '#fff';
-        fx.fillText(`× ${st.targetScale.toFixed(1)}`, mx, my - 18);
+        fx.shadowBlur = 0;
+        label(fx, `× ${st.targetScale.toFixed(1)}`, mx, my - 22, { size: 26, weight: 900 });
         fx.restore();
       } else if (pin.length === 1) {
         // 한 손: 집고 움직인 만큼 돌린다
@@ -577,8 +577,8 @@ export function createToyMode(variant = 'toy') {
         st.grab = { slot: h.slot, x: p.x, y: p.y };
 
         fx.save();
-        fx.strokeStyle = '#66e8ff';
-        fx.shadowColor = '#66e8ff';
+        fx.strokeStyle = C.accent;
+        fx.shadowColor = C.accent;
         fx.shadowBlur = 16;
         fx.lineWidth = 4;
         fx.beginPath(); fx.arc(p.x, p.y, 26 + Math.sin(t * 8) * 3, 0, 7); fx.stroke();

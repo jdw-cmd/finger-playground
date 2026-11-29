@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#0d1030">
+  <title>손가락 놀이터 — 윤우 아빠가 만든 놀이</title>
+  <meta name="description" content="카메라 앞에서 손가락으로 자르고, 터뜨리고, 배우는 놀이터. 윤우 아빠가 만들었어요.">
+  <meta property="og:title" content="윤우 아빠가 만든 손가락 놀이터 🖐️">
+  <meta property="og:description" content="카메라 앞에서 손가락으로 노는 게임과 배우기 놀이! 휴대폰으로 바로 해 보세요.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0D0D12">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="카메라 앞에서 손가락으로 그리고, 자르고, 터뜨리는 놀이터">
-  <title>손가락 놀이터 — 윤우 아빠가 만든 놀이</title>
-  <meta property="og:title" content="윤우 아빠가 만든 손가락 놀이터 🖐️">
-  <meta property="og:description" content="카메라 앞에서 손가락으로 그리고, 자르고, 터뜨리는 놀이! 휴대폰으로 바로 해 보세요.">
-  <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖐️</text></svg>">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -26,37 +28,62 @@
     <canvas id="paint" hidden></canvas>
     <canvas id="fx"></canvas>
 
-    <nav id="modes" class="hud" aria-label="놀이 고르기"></nav>
+    <header id="top" class="hud">
+      <div id="back"></div>
+      <div id="rec" hidden></div>
+      <div id="score" aria-live="polite"></div>
+    </header>
     <div id="side" class="hud"></div>
-    <div id="tools" class="hud"></div>
-    <div id="corner" class="hud"></div>
+    <aside id="rail" class="hud" aria-label="찍기와 설정"></aside>
+    <footer id="dock" class="hud">
+      <div id="tools"></div>
+      <div id="caption">
+        <p class="by"><span class="avatar" aria-hidden="true">🖐️</span><b>@윤우아빠</b></p>
+        <h2 id="title"></h2>
+        <p id="hint" role="status"></p>
+      </div>
+    </footer>
+    <div id="progress" hidden><i></i></div>
 
-    <div id="score" aria-live="polite"></div>
-    <div id="hint" role="status"></div>
-    <div id="cheer"></div>
+    <div id="cheer" aria-live="polite"></div>
     <div id="countdown"></div>
     <div id="flash"></div>
-    <div id="rec" hidden></div>
-    <div id="credit">🖐️ 윤우 아빠가 만든 손가락 놀이터</div>
+
+    <section id="menu" hidden aria-label="놀이 고르기">
+      <div class="sheet">
+        <header class="channel">
+          <span class="avatar big" aria-hidden="true">🖐️</span>
+          <div class="who">
+            <h2>윤우아빠</h2>
+            <p>손가락 놀이터 · 놀이 <span id="count"></span>개</p>
+          </div>
+          <div id="menu-share"></div>
+        </header>
+        <nav id="tabs" aria-label="놀이 종류"></nav>
+        <div id="grid"></div>
+      </div>
+    </section>
   </div>
+  <canvas id="cursor" aria-hidden="true"></canvas>
 
   <section id="start">
-    <div class="card">
-      <div class="hands" aria-hidden="true"><span>🖐️</span><span>✨</span><span>🤚</span></div>
+    <canvas id="start-fx" aria-hidden="true"></canvas>
+    <aside class="facts" aria-label="알아 두기">
+      <div class="fact"><span class="ico" data-icon="camera"></span><span>카메라만</span></div>
+      <div class="fact"><span class="ico" data-icon="point"></span><span>검지로</span></div>
+      <div class="fact"><span class="ico" data-icon="lock"></span><span>내 기기에만</span></div>
+      <button id="share" class="fact as-btn" type="button" hidden><span class="ico" data-icon="share"></span><span>보내기</span></button>
+    </aside>
+    <div class="cap">
+      <p class="by"><span class="avatar" aria-hidden="true">🖐️</span><b>@윤우아빠</b><span class="made">· 윤우 아빠가 만들었어요</span></p>
       <h1>손가락 놀이터</h1>
-      <p class="maker">👨‍💻 윤우 아빠가 만들었어요!</p>
-      <p class="sub">열 손가락으로 그리고, 터뜨리고, 돌려 보는 놀이</p>
-      <button id="go" class="big">시작하기</button>
+      <p class="line">카메라 앞에서 손가락 하나로 자르고, 터뜨리고, 배워요. 영상은 이 기기 밖으로 나가지 않아요.</p>
+      <p class="tags"><span>#가위바위보</span> <span>#구구단두더지</span> <span>#영어단어</span> <span>#리듬놀이</span> <span>#과일자르기</span></p>
       <p id="status" role="status"></p>
-      <ul class="tips">
-        <li><b>📷</b> 카메라를 허용해 주세요. 영상은 이 기기 밖으로 나가지 않아요.</li>
-        <li><b>🧍</b> 휴대폰·컴퓨터를 세워 두고, 한두 걸음 떨어져 손이 보이게 서 주세요.</li>
-        <li><b>☝️</b> 버튼은 검지손가락으로 잠깐 가리키면 눌려요.</li>
-        <li><b>👨‍👩‍👧‍👦</b> 최대 4명(손 8개)까지 함께 놀 수 있어요. 여럿일 땐 나란히 서 주세요.</li>
-      </ul>
-      <button id="go-demo" class="link">카메라 없이 마우스(터치)로 해보기</button>
-      <button id="share" class="link" hidden>🔗 친구에게 링크 보내기</button>
+      <button id="go" class="cta" type="button">시작하기</button>
+      <button id="go-demo" class="quiet" type="button">카메라 없이 마우스·터치로 해 보기</button>
     </div>
+    <div class="bar" aria-hidden="true"><i></i></div>
   </section>
 
   <script type="module" src="js/main.js"></script>

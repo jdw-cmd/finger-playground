@@ -173,7 +173,7 @@ export class HandTracker {
   }
 
   // 카메라 없이 마우스로 손을 흉내 낸다: 움직이기=손, 누르기=집기, Shift=두 손,
-  // 숫자 키 1~8 = 손 개수(여러 사람 흉내), F = 모든 손 주먹, G = 반대편 손만 주먹
+  // 숫자 키 1~8 = 손 개수(여러 사람 흉내), F = 모든 손 주먹, G = 반대편 손만 주먹, V = 가위(검지·중지)
   startDemo() {
     this.demo = true;
     const m = this.mouse;
@@ -189,10 +189,11 @@ export class HandTracker {
       else if (e.key >= '1' && e.key <= String(MAX_HANDS)) m.count = Number(e.key);
       else if (e.code === 'KeyF') m.fist = 'all';
       else if (e.code === 'KeyG') m.fist = 'odd';
+      else if (e.code === 'KeyV') m.fist = 'v';
     });
     window.addEventListener('keyup', (e) => {
       if (e.key === 'Shift') m.shift = false;
-      else if (e.code === 'KeyF' || e.code === 'KeyG') m.fist = '';
+      else if (e.code === 'KeyF' || e.code === 'KeyG' || e.code === 'KeyV') m.fist = '';
     });
     document.addEventListener('pointerleave', () => { m.inside = false; });
   }
@@ -201,10 +202,20 @@ export class HandTracker {
     const m = this.mouse;
     if (!m.inside) return [];
     const S = clamp(this.H * 0.11, 55, 110);
-    const make = (x, y, flip, label, fist) => {
+    // shape: '' = 편 손, 'fist' = 주먹, 'v' = 가위
+    const make = (x, y, flip, label, shape) => {
       const pts = TEMPLATE.map(([tx, ty]) => ({ x: flip ? -tx : tx, y: ty }));
       const tipAt = { x: pts[8].x, y: pts[8].y }; // 주먹을 쥐어도 손 위치는 그대로 둔다
-      if (fist) {
+      const fist = shape === 'fist';
+      if (shape === 'v') {
+        for (const k of [13, 17]) {
+          pts[k + 1] = { x: pts[k].x * 1.02, y: pts[k].y - 0.22 };
+          pts[k + 2] = { x: pts[k].x * 0.95, y: pts[k].y + 0.02 };
+          pts[k + 3] = { x: pts[k].x * 0.8, y: pts[k].y + 0.28 };
+        }
+        pts[3] = { x: pts[5].x * 1.3, y: pts[5].y + 0.2 };
+        pts[4] = { x: pts[13].x, y: pts[13].y + 0.25 };
+      } else if (fist) {
         for (const k of [5, 9, 13, 17]) {
           pts[k + 1] = { x: pts[k].x * 1.02, y: pts[k].y - 0.22 };
           pts[k + 2] = { x: pts[k].x * 0.95, y: pts[k].y + 0.02 };
@@ -219,7 +230,7 @@ export class HandTracker {
       const ox = x - tipAt.x * S, oy = y - tipAt.y * S;
       return { label, pts: pts.map((p) => ({ x: ox + p.x * S, y: oy + p.y * S })) };
     };
-    const n = Math.max(m.count, m.shift || m.fist ? 2 : 1);
+    const n = Math.max(m.count, m.shift || m.fist === 'all' || m.fist === 'odd' ? 2 : 1);
     const dets = [];
     for (let i = 0; i < n; i++) {
       // 두 손씩 한 사람: 짝수 번째는 마우스 쪽, 홀수 번째는 좌우 반대편. 사람마다 조금씩 비켜 선다.
@@ -227,7 +238,8 @@ export class HandTracker {
       const dx = person * this.W * 0.13 * (person % 2 ? -1 : 1);
       const dy = person * S * 1.1 * (person % 2 ? 1 : -1);
       const x = i % 2 ? this.W - m.x - dx : m.x + dx;
-      dets.push(make(x, m.y + dy, i % 2 === 1, i % 2 ? 'Left' : 'Right', m.fist === 'all' || (m.fist === 'odd' && i % 2 === 1)));
+      const shape = m.fist === 'all' || (m.fist === 'odd' && i % 2 === 1) ? 'fist' : m.fist === 'v' ? 'v' : '';
+      dets.push(make(x, m.y + dy, i % 2 === 1, i % 2 ? 'Left' : 'Right', shape));
     }
     return dets;
   }

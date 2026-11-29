@@ -6,6 +6,7 @@
 // 센서가 없는 컴퓨터에서는 비스듬히 내려다보는 고정된 바닥을 쓴다.
 
 import { IS_MOBILE } from '../hands.js';
+import { label, C } from '../ui.js';
 
 const CAM_H = 1.2; // 카메라가 바닥에서 떠 있는 높이(m)로 어림잡은 값
 const FOV = (62 * Math.PI) / 180; // 화면 긴 쪽의 시야각
@@ -156,7 +157,7 @@ export function createArMode() {
       p.state = 'fall'; p.st = 0;
       p.side = sx >= at.x ? 1 : -1; // 손가락 반대쪽으로 넘어진다
       count++;
-      app.setScore(`😵 ${count}`);
+      app.setScore(`쿵 ${count}명`);
       app.sfx.thud();
       popups.push({ x: sx, y: at.y, life: 0.9, text: '쿵!' });
       if (count % 10 === 0) { app.cheer(`${count}명! 🎉`); app.sfx.tada(); }
@@ -242,7 +243,7 @@ export function createArMode() {
       taps = [];
       popups = [];
       refind(app);
-      app.setScore('😵 0');
+      app.setScore('쿵 0명');
       const defs = [
         { emoji: '🧭', label: '바닥 다시 찾기', time: 1.1, onClick: () => refind(app) },
         {
@@ -295,17 +296,14 @@ export function createArMode() {
         const k = Math.min(1, seekT / 0.9);
         ctx.save();
         ctx.translate(app.W / 2, app.H * 0.55);
-        ctx.strokeStyle = 'rgba(94, 240, 255, 0.35)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.lineWidth = 6;
         ctx.setLineDash([10, 12]);
         ctx.beginPath(); ctx.ellipse(0, 0, 110, 46, 0, 0, 7); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.strokeStyle = '#5ef0ff';
+        ctx.strokeStyle = C.accent;
         ctx.beginPath(); ctx.ellipse(0, 0, 110, 46, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#fff';
-        ctx.font = '26px Jua, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(looking ? '바닥을 찾는 중…' : '카메라를 바닥 쪽으로 ↓', 0, -64);
+        label(ctx, looking ? '바닥을 찾는 중…' : '카메라를 바닥 쪽으로 ↓', 0, -64, { size: 24, weight: 800 });
         ctx.restore();
         const at = looking && seekT > 0.9 ? toFloor(app.W / 2, app.H * 0.55) : null;
         if (at) found(app, at);
@@ -334,7 +332,7 @@ export function createArMode() {
           if (open) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y);
           open = true;
         }
-        ctx.strokeStyle = `rgba(94, 240, 255, ${0.16 + (i === 4 ? 0.22 : 0) + Math.max(0, 0.5 - floor.t) * 0.8})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.16 + (i === 4 ? 0.22 : 0) + Math.max(0, 0.5 - floor.t) * 0.8})`;
         ctx.stroke();
       }
       for (let s = 0; s < 8; s++) {
@@ -342,7 +340,7 @@ export function createArMode() {
         const a = project(floor.cx, 0, floor.cz);
         const b = project(floor.cx + Math.cos(ang) * AREA * 1.15 * spread, 0, floor.cz + Math.sin(ang) * AREA * 1.15 * spread);
         if (!a || !b) continue;
-        ctx.strokeStyle = 'rgba(94, 240, 255, 0.12)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
       ctx.restore();
@@ -436,12 +434,7 @@ export function createArMode() {
           }
           ctx.restore();
         } else if (p.state === 'flee') {
-          ctx.save();
-          ctx.font = `${Math.max(14, len * 0.4)}px Jua, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#ffe14d';
-          ctx.fillText('!', head.x, head.y - len * 0.15);
-          ctx.restore();
+          label(ctx, '!', head.x, head.y - len * 0.15, { size: Math.max(14, len * 0.4), weight: 900, color: C.accent, baseline: 'alphabetic' });
         }
       }
 
@@ -451,13 +444,7 @@ export function createArMode() {
       for (const q of popups) {
         q.life -= dt;
         q.y -= 60 * dt;
-        ctx.globalAlpha = Math.min(1, Math.max(0, q.life) * 2.5);
-        ctx.font = '34px Jua, sans-serif';
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = 'rgba(13, 16, 48, 0.75)';
-        ctx.strokeText(q.text, q.x, q.y);
-        ctx.fillStyle = '#fff';
-        ctx.fillText(q.text, q.x, q.y);
+        label(ctx, q.text, q.x, q.y, { size: 32, weight: 900, alpha: Math.min(1, Math.max(0, q.life) * 2.5) });
       }
       ctx.restore();
       popups = popups.filter((q) => q.life > 0);

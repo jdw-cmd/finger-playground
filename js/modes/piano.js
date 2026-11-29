@@ -2,6 +2,7 @@
 // 자유롭게 쳐도 되고, 노래를 고르면 다음에 누를 건반이 빛나서 따라 칠 수 있다.
 
 import { MAX_HANDS, fingerColor } from '../hands.js';
+import { font, C } from '../ui.js';
 
 const LOW = 60; // 가운데 도(C4)
 // 두 옥타브: 가운데 도(C4)부터 높은 도(C6)까지 — 흰 건반 15개, 검은 건반 10개
@@ -41,9 +42,18 @@ export function createPianoMode() {
   const lit = new Map(); // 건반 → { color, t } (눌린 건반 색)
 
   function layout(app) {
-    // 건반은 작게: 화면 너비의 80%, 높이의 24%
-    const x0 = app.W * 0.1, w = app.W * 0.8;
-    const top = app.H * 0.32, h = app.H * 0.24;
+    // 건반은 버튼에 가리지 않는 자리에 작게 놓는다.
+    // 오른쪽 버튼 줄 위에 넉넉한 자리가 있으면 가로로 길게, 없으면(가로로 눕힌 휴대폰) 버튼 줄 왼쪽에 놓는다.
+    const s = app.safe;
+    const band = s.railTop - s.top;
+    let x0, w, top, h;
+    if (band > app.H * 0.3) {
+      x0 = app.W * 0.06; w = app.W * 0.88;
+      top = s.top + band * 0.22; h = Math.min(app.H * 0.24, s.railTop - 16 - top);
+    } else {
+      x0 = s.left + app.W * 0.04; w = app.W - s.right - x0 - app.W * 0.03;
+      top = s.top + (app.H - s.top - s.bottom) * 0.12; h = Math.min(app.H * 0.32, app.H - s.bottom - 12 - top);
+    }
     const kw = w / WHITE.length;
     const keys = [];
     WHITE.forEach((m, i) => keys.push({ m, black: false, x: x0 + i * kw, y: top, w: kw, h }));
@@ -87,7 +97,7 @@ export function createPianoMode() {
       for (let i = 0; i < 6; i++) {
         notesFx.push({
           x: k.x + k.w / 2, y: k.y + k.h * 0.5, vy: -60 - Math.random() * 160, vx: (Math.random() - 0.5) * 220,
-          life: 0.7, color: '#ffe14d', ch: '✦',
+          life: 0.7, color: C.accent, ch: '✦',
         });
       }
       if (step >= SONGS[song].notes.length) {
@@ -100,7 +110,7 @@ export function createPianoMode() {
   }
 
   function showProgress(app) {
-    app.setScore(song >= 0 ? `🎵 ${Math.min(step, SONGS[song].notes.length)}/${SONGS[song].notes.length}` : '');
+    app.setScore(song >= 0 ? `${Math.min(step, SONGS[song].notes.length)}/${SONGS[song].notes.length}` : '');
   }
 
   function setSong(app, i) {
@@ -210,7 +220,7 @@ export function createPianoMode() {
         const inset = k.black ? 0 : 2;
         roundRect(ctx, k.x + inset, k.y, k.w - inset * 2, k.h, k.black ? rad * 0.7 : rad);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = k.black ? 'rgba(22, 24, 54, 0.92)' : 'rgba(255, 255, 255, 0.8)';
+        ctx.fillStyle = k.black ? 'rgba(13, 13, 18, 0.92)' : 'rgba(255, 255, 255, 0.82)';
         ctx.fill();
         if (glow > 0 && l) {
           ctx.globalAlpha = 0.85 * glow;
@@ -219,16 +229,16 @@ export function createPianoMode() {
         }
         if (k.m === target) {
           ctx.globalAlpha = 0.55 + Math.sin(t * 7) * 0.25;
-          ctx.fillStyle = '#ffe14d';
+          ctx.fillStyle = C.accent;
           ctx.fill();
         }
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = k.black ? 'rgba(255, 255, 255, 0.35)' : 'rgba(22, 24, 54, 0.55)';
+        ctx.strokeStyle = k.black ? 'rgba(255, 255, 255, 0.3)' : 'rgba(13, 13, 18, 0.45)';
         ctx.lineWidth = 2;
         ctx.stroke();
         if (!k.black) {
-          ctx.fillStyle = 'rgba(22, 24, 54, 0.8)';
-          ctx.font = `${Math.min(26, lay.kw * 0.36)}px Jua, sans-serif`;
+          ctx.fillStyle = 'rgba(13, 13, 18, 0.78)';
+          ctx.font = font(Math.min(22, lay.kw * 0.34), 800);
           ctx.textAlign = 'center';
           ctx.textBaseline = 'alphabetic';
           ctx.fillText(SOLFEGE[k.m % 12], k.x + k.w / 2, k.y + k.h - lay.h * 0.07);

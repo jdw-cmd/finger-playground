@@ -1,6 +1,8 @@
 // 🫧 방울 터뜨리기 — 떠오르는 방울을 검지손가락으로 콕 터뜨린다.
 // 터뜨릴수록 점수와 칭찬이 쌓인다. 다만 💣 폭탄 방울을 건드리면 점수가 깎인다.
 
+import { label, C } from '../ui.js';
+
 const ANIMALS = ['🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐸', '🐵', '🐥', '🦄', '🐙', '🐳'];
 const CHEERS = ['최고야!', '멋져요!', '우와!', '대단해!', '잘한다!'];
 const CONFETTI = ['#ff5470', '#ff9f1c', '#ffe14d', '#5ee27a', '#3ec5ff', '#c77dff', '#ff7ad9'];
@@ -39,7 +41,7 @@ export function createBubbleMode() {
     score = 0;
     spawnT = 0;
     for (let i = 0; i < 6; i++) spawn(app, app.H * (0.35 + Math.random() * 0.6));
-    app.setScore('⭐ 0');
+    app.setScore('0점');
   }
 
   function pop(app, b) {
@@ -48,7 +50,7 @@ export function createBubbleMode() {
       // 폭탄 방울: 쾅! 점수가 깎인다 (0점 아래로는 내려가지 않는다)
       const lost = Math.min(score, BOMB_PENALTY);
       score -= lost;
-      app.setScore(`⭐ ${score}`);
+      app.setScore(`${score}점`);
       for (let i = 0; i < 44; i++) {
         const a = Math.random() * Math.PI * 2, v = 600 * (0.3 + Math.random() * 0.7);
         drops.push({
@@ -64,7 +66,7 @@ export function createBubbleMode() {
     }
     const before = score;
     score += b.star ? 5 : 1;
-    app.setScore(`⭐ ${score}`);
+    app.setScore(`${score}점`);
     app.sfx.pop((b.r / base - 0.05) / 0.05);
 
     const n = b.star ? 40 : 14;
@@ -213,16 +215,14 @@ export function createBubbleMode() {
       }
       flyers = flyers.filter((f) => f.life > 0);
 
+      ctx.globalAlpha = 1;
       for (const p of popups) {
         p.life -= dt;
         p.y -= 70 * dt;
-        ctx.globalAlpha = Math.min(1, Math.max(0, p.life) * 2.5);
-        ctx.font = `${p.gold ? 54 : 40}px Jua, sans-serif`;
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = 'rgba(13, 16, 48, 0.75)';
-        ctx.strokeText(p.text, p.x, p.y);
-        ctx.fillStyle = p.bad ? '#ff6b6b' : p.gold ? '#ffe14d' : '#fff';
-        ctx.fillText(p.text, p.x, p.y);
+        label(ctx, p.text, p.x, p.y, {
+          size: p.gold ? 46 : 36, weight: 900, color: p.bad ? C.bad : p.gold ? C.accent : C.white,
+          alpha: Math.min(1, Math.max(0, p.life) * 2.5),
+        });
       }
       popups = popups.filter((p) => p.life > 0);
       ctx.restore();

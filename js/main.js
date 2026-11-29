@@ -1,8 +1,11 @@
-// 손가락 놀이터 — 화면 뼈대, 놀이 전환, 손가락으로 누르는 버튼
+// 손가락 놀이터 — 화면 뼈대
+// 첫 화면(쇼츠 한 편) → 놀이 고르기(@윤우아빠 채널) → 놀이 화면(오른쪽 버튼 줄, 왼쪽 아래 설명).
+// 모든 버튼은 마우스·터치로 눌러도 되고, 검지로 잠깐 가리켜도 눌린다.
 
 import { HandTracker, fingerColor, BONES, IS_MOBILE } from './hands.js';
 import { FaceTracker } from './face.js';
 import { sfx } from './audio.js';
+import { C, FONT } from './ui.js';
 import { createMagicMode } from './modes/magic.js';
 import { createBubbleMode } from './modes/bubbles.js';
 import { createDrawMode } from './modes/draw.js';
@@ -11,14 +14,20 @@ import { createFruitMode } from './modes/fruit.js';
 import { createPianoMode } from './modes/piano.js';
 import { createSpaceMode } from './modes/space.js';
 import { createArMode } from './modes/ar.js';
+import { createRpsMode } from './modes/rps.js';
+import { createMoleMode } from './modes/mole.js';
+import { createWordsMode } from './modes/words.js';
+import { createRhythmMode } from './modes/rhythm.js';
 
 const $ = (s) => document.querySelector(s);
 const els = {
-  stage: $('#stage'), cam: $('#cam'), three: $('#three'), mol: $('#mol'), space: $('#space'), paint: $('#paint'), fx: $('#fx'),
-  modes: $('#modes'), side: $('#side'), tools: $('#tools'), corner: $('#corner'),
-  score: $('#score'), hint: $('#hint'), cheer: $('#cheer'),
-  countdown: $('#countdown'), flash: $('#flash'), rec: $('#rec'),
-  start: $('#start'), go: $('#go'), goDemo: $('#go-demo'), status: $('#status'), share: $('#share'),
+  stage: $('#stage'), cam: $('#cam'), three: $('#three'), mol: $('#mol'), space: $('#space'), paint: $('#paint'),
+  fx: $('#fx'), cursor: $('#cursor'),
+  top: $('#top'), back: $('#back'), rec: $('#rec'), score: $('#score'),
+  side: $('#side'), rail: $('#rail'), dock: $('#dock'), tools: $('#tools'), title: $('#title'), hint: $('#hint'),
+  progress: $('#progress'), cheer: $('#cheer'), countdown: $('#countdown'), flash: $('#flash'),
+  menu: $('#menu'), tabs: $('#tabs'), grid: $('#grid'), count: $('#count'), menuShare: $('#menu-share'),
+  start: $('#start'), startFx: $('#start-fx'), go: $('#go'), goDemo: $('#go-demo'), status: $('#status'), share: $('#share'),
 };
 
 const app = {
@@ -30,101 +39,139 @@ const app = {
   face: null,
   mode: null,
   demo: false,
-  setHint, setScore, setTools, setSide, cheer, setCamera,
+  // 버튼에 가리지 않는 놀이 자리 (화면 가장자리에서 얼마나 떨어져야 하는지)
+  safe: { top: 80, right: 84, bottom: 170, left: 0, railTop: 400 },
+  setHint, setScore, setTools, setSide, cheer, setCamera, setProgress,
 };
 
-const modes = [
-  createMagicMode(), createBubbleMode(), createFruitMode(), createPianoMode(), createDrawMode(), createToyMode(),
-  createToyMode('mol'), createSpaceMode(), createArMode(),
+// ── 놀이 목록 ───────────────────────────────────────────
+const CATS = [
+  { id: 'game', name: '게임', color: C.coral },
+  { id: 'learn', name: '배우기', color: C.blue },
+  { id: 'play', name: '놀이', color: C.violet },
 ];
-let modeBtns = [];
-// 좁은 화면(휴대폰)에서 쓰는 짧은 이름
-const SHORT = { magic: '마법', bubbles: '방울', fruit: '과일', piano: '피아노', draw: '그림', toy: '장난감', mol: '분자', space: '우주', ar: '바닥' };
+const LIST = [
+  { mode: createFruitMode(), cat: 'game' },
+  { mode: createBubbleMode(), cat: 'game' },
+  { mode: createRpsMode(), cat: 'game', isNew: true },
+  { mode: createRhythmMode(), cat: 'game', isNew: true },
+  { mode: createMoleMode(), cat: 'learn', isNew: true },
+  { mode: createWordsMode(), cat: 'learn', isNew: true },
+  { mode: createToyMode('mol'), cat: 'learn' },
+  { mode: createSpaceMode(), cat: 'learn' },
+  { mode: createMagicMode(), cat: 'play' },
+  { mode: createDrawMode(), cat: 'play' },
+  { mode: createPianoMode(), cat: 'play' },
+  { mode: createToyMode(), cat: 'play' },
+  { mode: createArMode(), cat: 'play' },
+];
+const modes = LIST.map((x) => x.mode);
 
-// ── 놀이 방법 카드 ──────────────────────────────────────
-// 놀이에 처음 들어가면 한 번 보여 주고, ❓ 버튼으로 언제든 다시 볼 수 있다.
+// ── 저장 (이 기기에만) ──────────────────────────────────
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(`finger-toy:${k}`)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(`finger-toy:${k}`, JSON.stringify(v)); } catch { /* 저장소를 못 쓰면 이번만 기억한다 */ } },
+};
+
+// ── 선 아이콘 (24칸, 2px 선) ────────────────────────────
+const ICON = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  camera: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.5-2h5L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
+  record: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="2.2" fill="currentColor" stroke="none"/>',
+  sound: '<path d="M4 9.5h3l5-4v13l-5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a7.6 7.6 0 0 1 0 11"/>',
+  mute: '<path d="M4 9.5h3l5-4v13l-5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.7"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/>',
+  flip: '<path d="M4.5 11a7.5 7.5 0 0 1 13-4.2L19.5 9"/><path d="M19.5 4.5V9H15"/><path d="M19.5 13a7.5 7.5 0 0 1-13 4.2L4.5 15"/><path d="M4.5 19.5V15H9"/>',
+  share: '<path d="M12 4v11"/><path d="M8 8l4-4 4 4"/><path d="M6 13v5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5"/>',
+  point: '<path d="M9.5 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12.5 10.5V9.8a1.5 1.5 0 0 1 3 0v1.5"/><path d="M15.5 11.2a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6H12a6 6 0 0 1-5-2.6l-2.2-3.2a1.5 1.5 0 0 1 2.4-1.8L9.5 15"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+};
+const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ''}</svg>`;
+function setIcon(btn, name) { const s = btn.querySelector('.ico'); if (s) s.innerHTML = svg(name); }
+for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = svg(el.dataset.icon);
+
+// ── 놀이 방법 (스토리처럼 한 장씩) ───────────────────────
 const GUIDES = {
   basic: {
-    title: '👋 이렇게 놀아요',
+    title: '손가락 놀이터',
+    ok: '알겠어요!',
     steps: [
-      ['📱', '휴대폰이나 컴퓨터를 <b>세워 두고</b>, 한두 걸음 뒤로 가서 손을 보여 줘요.'],
-      ['☝️', '버튼은 <b>검지로 1초쯤 가리키면</b> 눌려요. 화면을 직접 눌러도 돼요.'],
-      ['🤏', '<b>집기</b>는 엄지와 검지 끝을 딱 붙이는 거예요. 떼면 놓아요.'],
-      ['😊', '어려우면 <b>한 손만</b> 써도 괜찮아요. 천천히 해 봐요!'],
+      ['📱', '휴대폰이나 컴퓨터를 <b>세워 두고</b>, 한두 걸음 뒤에서 손을 보여 줘요.'],
+      ['☝️', '버튼은 <b>검지로 1초쯤 가리키면</b> 눌려요. 버튼 아래 줄이 다 차면 눌린 거예요.'],
+      ['🤏', '<b>집기</b>는 엄지와 검지 끝을 붙이는 거예요. 어려우면 <b>한 손만</b> 써도 괜찮아요.'],
     ],
   },
-  magic: {
-    steps: [
-      ['🖐️', '손을 펴고 <b>흔들면</b> 손가락 끝에서 빛이 나와요.'],
-      ['👏', '두 손으로 <b>손뼉</b>을 치면 불꽃놀이가 터져요.'],
-      ['🦾', '한 손은 펴고, 다른 손 <b>주먹을 갖다 대면</b> 강철 슈트가 채워져요.'],
-    ],
-  },
-  bubbles: {
-    steps: [
-      ['☝️', '<b>검지 하나</b>로 방울을 콕 찔러 터뜨려요.'],
-      ['💣', '폭탄 방울은 건드리면 점수가 깎여요. 피해요!'],
-    ],
-  },
-  fruit: {
-    steps: [
-      ['☝️', '<b>검지</b>를 휙! 빠르게 그으면 과일이 잘려요.'],
-      ['😮', '얼굴이 보이면 <b>입을 크게 벌려</b> 과일을 받아먹을 수 있어요.'],
-      ['💣', '폭탄은 건드리지 마세요.'],
-      ['🍉', '보너스 타임의 <b>거대한 과일</b>은 여러 번 빠르게 그어야 터져요.'],
-      ['👤', '<b>이름</b> 버튼으로 이름을 넣고 60초 도전을 하면 기록이 남아요.'],
-    ],
-  },
-  piano: {
-    steps: [
-      ['🖐️', '손가락을 편 채로 <b>건반 위에 올리면</b> 소리가 나요.'],
-      ['🎵', '노래를 고르면 <b>빛나는 건반</b>을 차례로 누르면 돼요.'],
-      ['☝️', '어려우면 <b>검지 하나</b>로만 쳐도 돼요.'],
-    ],
-  },
-  draw: {
-    steps: [
-      ['🤏', '엄지와 검지를 <b>붙인 채 움직이면</b> 선이 그려져요. 떼면 멈춰요.'],
-      ['🎨', '왼쪽의 색은 <b>검지로 가리켜서</b> 골라요.'],
-      ['↔️', '손을 카메라에 <b>가까이·멀리</b> 하면 앞뒤로 입체가 돼요.'],
-      ['🔄', '<b>돌려 보기</b>를 누르고 집어서 움직이면 그림이 돌아가요.'],
-    ],
-  },
-  toy: {
-    steps: [
-      ['🤏', '<b>한 손으로 집고</b> 움직이면 장난감이 돌아가요.'],
-      ['🙌', '두 손으로 집고 <b>벌리면 커지고</b> 모으면 작아져요. 어려우면 한 손만 써요.'],
-      ['✊', '로켓일 때 <b>두 주먹을 꽉</b> 쥐면 로켓이 날아가요!'],
-    ],
-  },
-  mol: {
-    steps: [
-      ['☝️', '왼쪽 목록에서 보고 싶은 <b>분자를 가리켜</b> 골라요.'],
-      ['🤏', '<b>집고 움직이면</b> 분자가 돌아가요.'],
-      ['💥', '<b>분해하기</b>를 누르면 원자가 흩어져요.'],
-    ],
-  },
-  space: {
-    steps: [
-      ['🚀', '아래 버튼으로 <b>다음 행성</b>으로 날아가요.'],
-      ['🤏', '<b>집고 움직이면</b> 우주를 돌려 볼 수 있어요.'],
-      ['🙌', '두 손으로 집고 벌리면 가까이 다가가요. (안 해도 괜찮아요)'],
-    ],
-  },
-  ar: {
-    steps: [
-      ['📱', '휴대폰 카메라를 <b>바닥 쪽으로</b> 비춰요.'],
-      ['🧍', '작은 사람들이 나타나서 걸어 다녀요.'],
-      ['☝️', '손가락을 카메라 앞에 내밀거나 <b>화면을 톡</b> 누르면 넘어지거나 도망쳐요.'],
-    ],
-  },
+  magic: { steps: [
+    ['🖐️', '손을 펴고 <b>흔들면</b> 손가락 끝에서 빛이 나와요.'],
+    ['👏', '두 손으로 <b>손뼉</b>을 치면 불꽃놀이가 터져요.'],
+    ['🦾', '한 손은 펴고, 다른 손 <b>주먹을 갖다 대면</b> 강철 슈트가 채워져요.'],
+  ] },
+  bubbles: { steps: [
+    ['☝️', '<b>검지 하나</b>로 방울을 콕 찔러 터뜨려요.'],
+    ['💣', '폭탄 방울은 건드리면 점수가 깎여요. 피해요!'],
+  ] },
+  fruit: { steps: [
+    ['☝️', '<b>검지</b>를 휙! 빠르게 그으면 과일이 잘려요. 폭탄은 피해요.'],
+    ['😮', '얼굴이 보이면 <b>입을 크게 벌려</b> 받아먹어요. 보너스 타임의 <b>거대한 과일</b>은 여러 번 그어요.'],
+    ['👤', '<b>이름</b>을 넣고 <b>60초 도전</b>을 하면 기록이 남아요.'],
+  ] },
+  rps: { steps: [
+    ['✊', '<b>주먹</b>은 바위, <b>검지·중지</b>는 가위, <b>손바닥</b>은 보예요.'],
+    ['👋', '손을 보여 주면 저절로 "가위, 바위, <b>보!</b>"가 시작돼요. 보! 할 때 손 모양을 내요.'],
+    ['🧑‍🤝‍🧑', '<b>친구랑</b>을 고르면 왼쪽 사람과 오른쪽 사람이 겨뤄요. 먼저 3번 이기면 승리!'],
+  ] },
+  rhythm: { steps: [
+    ['🎵', '왼쪽에서 <b>노래</b>를 고르고 <b>시작</b>을 가리켜요.'],
+    ['⭕', '바깥 고리가 줄어들어 동그라미에 <b>딱 닿을 때</b> 검지로 콕!'],
+    ['🌈', '동그라미 색과 글자는 <b>계이름</b>이에요. 잘 맞히면 노래가 완성돼요.'],
+  ] },
+  mole: { steps: [
+    ['🔢', '위에 나온 <b>문제의 답</b>을 생각해요.'],
+    ['🔨', '답을 든 두더지를 <b>검지로 콩</b> 때려요. 틀려도 괜찮아요.'],
+    ['🎯', '<b>문제</b> 버튼을 가리키면 구구단·덧셈뺄셈·나눗셈이 바뀌어요. 10문제가 한 판이에요.'],
+  ] },
+  words: { steps: [
+    ['🍎', '그림과 뜻을 보고 <b>영어 단어</b>를 떠올려요.'],
+    ['🫧', '알파벳 방울을 <b>순서대로</b> 검지로 눌러요.'],
+    ['🔊', '다 만들면 <b>발음</b>을 들려줘요. 막히면 다음 글자가 반짝여요.'],
+  ] },
+  piano: { steps: [
+    ['🖐️', '손가락을 편 채로 <b>건반 위에 올리면</b> 소리가 나요.'],
+    ['🎵', '노래를 고르면 <b>빛나는 건반</b>을 차례로 누르면 돼요.'],
+    ['☝️', '어려우면 <b>검지 하나</b>로만 쳐도 돼요.'],
+  ] },
+  draw: { steps: [
+    ['🤏', '엄지와 검지를 <b>붙인 채 움직이면</b> 선이 그려져요. 떼면 멈춰요.'],
+    ['🎨', '왼쪽 색은 <b>검지로 가리켜</b> 골라요. 손을 <b>가까이·멀리</b> 하면 입체가 돼요.'],
+    ['🔄', '<b>돌려 보기</b>를 누르고 집어서 움직이면 그림이 돌아가요.'],
+  ] },
+  toy: { steps: [
+    ['🤏', '<b>한 손으로 집고</b> 움직이면 장난감이 돌아가요.'],
+    ['🙌', '두 손으로 집고 <b>벌리면 커지고</b> 모으면 작아져요. 어려우면 한 손만 써요.'],
+    ['✊', '로켓일 때 <b>두 주먹을 꽉</b> 쥐면 로켓이 날아가요!'],
+  ] },
+  mol: { steps: [
+    ['☝️', '왼쪽 목록에서 보고 싶은 <b>분자를 가리켜</b> 골라요.'],
+    ['🤏', '<b>집고 움직이면</b> 분자가 돌아가요.'],
+    ['💥', '<b>분해하기</b>를 누르면 원자가 흩어져요.'],
+  ] },
+  space: { steps: [
+    ['🚀', '아래 버튼으로 <b>다음 행성</b>으로 날아가요.'],
+    ['🤏', '<b>집고 움직이면</b> 우주를 돌려 볼 수 있어요.'],
+    ['🙌', '두 손으로 집고 벌리면 가까이 다가가요. (안 해도 괜찮아요)'],
+  ] },
+  ar: { steps: [
+    ['📱', '휴대폰 카메라를 <b>바닥 쪽으로</b> 비춰요.'],
+    ['🧍', '작은 사람들이 나타나서 걸어 다녀요.'],
+    ['☝️', '손가락을 카메라 앞에 내밀거나 <b>화면을 톡</b> 누르면 넘어지거나 도망쳐요.'],
+  ] },
 };
-const SEEN_KEY = 'finger-toy:guides';
-let seen = [];
-try { seen = JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { /* 저장소를 못 쓰면 매번 보여 준다 */ }
+const STEP_MS = 4600;
+let seen = store.get('guides', []);
 let guideEl = null;
 
-function closeGuide() { guideEl?.remove(); guideEl = null; }
+function closeGuide() { guideEl?._stop?.(); guideEl?.remove(); guideEl = null; }
 
 // id: 'basic' 또는 놀이 id. then: 닫은 뒤 이어서 할 일
 function showGuide(id, then) {
@@ -132,37 +179,61 @@ function showGuide(id, then) {
   if (!g) { then?.(); return; }
   closeGuide();
   const m = modes.find((x) => x.id === id);
-  const title = g.title || `${m.emoji} ${m.name}`;
-  const steps = [...g.steps];
-  if (app.demo && m?.demoHint) steps.push(['🖱️', m.demoHint]);
-  guideEl = document.createElement('div');
-  guideEl.id = 'guide';
-  guideEl.innerHTML = `<div class="card"><h2>${title}</h2><ol>${
-    steps.map(([e, t]) => `<li><span class="ico">${e}</span><span>${t}</span></li>`).join('')
-  }</ol><div class="row"></div></div>`;
+  const steps = g.steps.slice(0, 3); // 언제나 세 장 이하 (마우스 연습 방법은 아래 설명에 나온다)
+  const el = document.createElement('div');
+  el.id = 'guide';
+  el.innerHTML = `<div class="story" role="dialog" aria-label="놀이 방법">
+    <div class="bars">${steps.map(() => '<i><b></b></i>').join('')}</div>
+    <p class="who"><span class="avatar" aria-hidden="true">${m ? m.emoji : '🖐️'}</span><span>${g.title || m.name}</span><span>놀이 방법</span></p>
+    <div class="slide"></div>
+    <div class="row"></div>
+  </div>`;
+  const bars = [...el.querySelectorAll('.bars b')];
+  const slide = el.querySelector('.slide');
+  let i = -1, timer = 0;
   const done = () => {
-    if (!seen.includes(id)) {
-      seen.push(id);
-      try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch { /* 무시 */ }
-    }
+    if (!seen.includes(id)) { seen.push(id); store.set('guides', seen); }
     closeGuide();
     then?.();
   };
-  guideEl.querySelector('.row').appendChild(makeBtn({ emoji: '👍', label: '알겠어요!', time: 1.4, cls: 'ok', onClick: done }));
-  guideEl.addEventListener('pointerdown', (e) => e.stopPropagation());
-  els.stage.appendChild(guideEl);
+  const next = makeBtn({ label: '다음', time: 0.8, onClick: () => go(i + 1) });
+  const ok = makeBtn({ label: g.ok || '시작!', cls: 'active', time: 1.0, onClick: done });
+  el.querySelector('.row').append(next, ok);
+  function go(k) {
+    if (k >= steps.length) return;
+    i = k;
+    clearTimeout(timer);
+    bars.forEach((b, j) => { b.style.transition = 'none'; b.style.transform = `scaleX(${j < i ? 1 : 0})`; });
+    void bars[i].offsetWidth;
+    bars[i].style.transition = `transform ${STEP_MS}ms linear`;
+    bars[i].style.transform = 'scaleX(1)';
+    slide.innerHTML = `<div class="big" aria-hidden="true">${steps[i][0]}</div><p>${steps[i][1]}</p>`;
+    slide.classList.remove('in'); void slide.offsetWidth; slide.classList.add('in');
+    const last = i === steps.length - 1;
+    next.hidden = last;
+    if (!last) timer = setTimeout(() => go(i + 1), STEP_MS);
+  }
+  el._stop = () => clearTimeout(timer);
+  el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  guideEl = el;
+  els.stage.appendChild(el);
+  go(0);
 }
 
 // ── 버튼 만들기 ─────────────────────────────────────────
-// 마우스로 눌러도 되고, 검지손가락으로 잠깐 가리켜도 눌린다.
-function makeBtn({ emoji = '', label = '', onClick, time = 0.9, cls = '', color, bg, title }) {
+function makeBtn({ emoji = '', icon = '', label = '', onClick, time = 0.9, cls = '', color, bg, title, extra = '' }) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = `btn dwell ${cls}`.trim();
-  b.innerHTML = (emoji ? `<span class="emo">${emoji}</span>` : '') + (label ? `<span class="lbl">${label}</span>` : '');
+  b.innerHTML = (icon ? `<span class="ico">${svg(icon)}</span>` : '')
+    + (emoji ? `<span class="emo" aria-hidden="true">${emoji}</span>` : '')
+    + (label ? `<span class="lbl">${label}</span>` : '')
+    + (/\b(circle|swatch)\b/.test(cls) ? '<span class="ring"></span>' : '')
+    + extra;
   if (title || !label) b.setAttribute('aria-label', title || label || emoji);
   if (color) b.style.setProperty('--accent', color);
   if (bg) b.style.background = bg;
+  else if (color && /\bswatch\b/.test(cls)) b.style.background = color;
   b._dwell = { p: 0, lock: false, time, last: 0 };
   b.addEventListener('click', () => {
     const now = performance.now();
@@ -170,6 +241,7 @@ function makeBtn({ emoji = '', label = '', onClick, time = 0.9, cls = '', color,
     b._dwell.last = now;
     b._dwell.p = 0;
     b._dwell.lock = true;
+    b.classList.remove('snap'); void b.offsetWidth; b.classList.add('snap');
     sfx.click();
     onClick(b);
   });
@@ -178,23 +250,43 @@ function makeBtn({ emoji = '', label = '', onClick, time = 0.9, cls = '', color,
 
 function fill(container, defs) {
   container.replaceChildren();
-  return defs.map((d) => {
+  const btns = defs.map((d) => {
     const b = makeBtn(d);
     container.appendChild(b);
     return b;
   });
+  layout();
+  return btns;
 }
-function setTools(defs) { return fill(els.tools, defs); }
+function setTools(defs) { return fill(els.tools, defs.map((d) => ({ ...d }))); }
 function setSide(defs) { return fill(els.side, defs); }
 
+// 지금 손가락이 누를 수 있는 버튼: 맨 위에 열린 창 안의 것만
+function dwellScope() {
+  if (guideEl) return guideEl;
+  if (!els.menu.hidden) return els.menu;
+  return document;
+}
+
+// 검지로 가리키면 진행 막대가 차오르고, 다 차면 누른다. 손가락 끝 목록을 돌려준다(커서용).
 function updateDwell(hands, dt) {
   const tips = [];
-  for (const h of hands) if (!h.pinch && !h.stale) tips.push(h.pts[8]);
+  for (const h of hands) if (!h.stale) tips.push({ x: h.pts[8].x, y: h.pts[8].y, pinch: h.pinch, over: false });
+  const scope = dwellScope();
   for (const el of document.querySelectorAll('.dwell')) {
     const d = el._dwell;
-    const r = el.getBoundingClientRect();
-    const pad = 6;
-    const inside = tips.some((p) => p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad);
+    const live = scope === document ? !el.closest('#menu, #guide') : scope.contains(el);
+    let inside = false;
+    if (live && tips.length) {
+      const r = el.getBoundingClientRect();
+      if (r.width) {
+        const pad = 6;
+        for (const p of tips) {
+          if (p.pinch) continue;
+          if (p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad) { inside = true; p.over = true; }
+        }
+      }
+    }
     if (inside && !d.lock) {
       d.p += dt / d.time;
       if (d.p >= 1) el.click();
@@ -205,23 +297,37 @@ function updateDwell(hands, dt) {
     el.style.setProperty('--p', d.p.toFixed(3));
     el.classList.toggle('hover', inside);
   }
+  return tips;
 }
 
-// ── 안내 글 ─────────────────────────────────────────────
+// ── 아래 설명, 점수, 응원, 진행 막대 ─────────────────────
 let hintTimer = 0;
+function baseHint() {
+  const m = app.mode;
+  return m ? (app.demo && m.demoHint ? m.demoHint : m.hint) : '';
+}
+// text를 seconds초 동안 보여 준 뒤 놀이 설명으로 돌아간다 (0이면 계속, ''이면 바로 돌아감)
 function setHint(text, seconds = 6) {
   clearTimeout(hintTimer);
-  if (!text) { els.hint.classList.remove('show'); return; }
-  els.hint.textContent = text;
-  els.hint.classList.add('show');
-  if (seconds) hintTimer = setTimeout(() => els.hint.classList.remove('show'), seconds * 1000);
+  const show = text || baseHint();
+  if (els.hint.textContent !== show) {
+    els.hint.textContent = show;
+    els.hint.classList.remove('swap'); void els.hint.offsetWidth; els.hint.classList.add('swap');
+  }
+  if (text && seconds) hintTimer = setTimeout(() => setHint(''), seconds * 1000);
 }
 
+// 점수: 숫자는 자리가 고정된 칸에서 바뀐 자리만 한 칸씩 굴러간다
+let lastScore = '';
+const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 function setScore(text) {
-  els.score.textContent = text;
-  els.score.classList.remove('bump');
-  void els.score.offsetWidth;
-  if (text) els.score.classList.add('bump');
+  text = String(text ?? '');
+  const prev = [...lastScore];
+  const chars = [...text];
+  lastScore = text;
+  els.score.innerHTML = chars.map((ch, i) => (/\d/.test(ch)
+    ? `<span class="d${prev[i] !== ch ? ' roll' : ''}"><i>${ch}</i></span>`
+    : esc(ch))).join('');
 }
 
 function cheer(text) {
@@ -231,13 +337,45 @@ function cheer(text) {
   els.cheer.classList.add('show');
 }
 
+function setProgress(v) {
+  if (v == null) { els.progress.hidden = true; return; }
+  els.progress.hidden = false;
+  els.progress.style.setProperty('--v', Math.max(0, Math.min(1, v)).toFixed(4));
+}
+
+// ── 화면 배치: 버튼에 가리지 않는 놀이 자리를 잰다 ───────
+function layout() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const home = document.body.classList.contains('home');
+  const topB = els.top.getBoundingClientRect().bottom;
+  const dockT = home ? H : els.dock.getBoundingClientRect().top;
+  const rail = els.rail.getBoundingClientRect();
+  // 목록이 여러 열로 나뉘어도 맨 오른쪽 버튼까지 피한다
+  const side = els.side.childElementCount
+    ? { right: Math.max(...[...els.side.children].map((k) => k.getBoundingClientRect().right)), width: 1 }
+    : null;
+  app.safe = {
+    top: Math.round(topB + 8),
+    bottom: Math.round(H - dockT + 8),
+    right: rail.width ? Math.round(W - rail.left + 6) : 0,
+    left: side && side.width ? Math.round(side.right + 8) : 0,
+    railTop: rail.height ? Math.round(rail.top - 8) : H,
+  };
+  els.stage.style.setProperty('--hud-top', `${app.safe.top + 4}px`);
+  els.stage.style.setProperty('--hud-bottom', `${app.safe.bottom + 4}px`);
+  if (!els.menu.hidden) sizeGrid();
+}
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => layout());
+  for (const el of [els.top, els.dock, els.rail]) ro.observe(el);
+}
+
 // ── 카메라 앞뒤 바꾸기 (휴대폰) ──────────────────────────
 let camWanted = 'user';
 let camBusy = Promise.resolve();
 function setCamera(facing) {
   if (app.demo || !app.tracker) return camBusy;
   camWanted = facing;
-  // 연달아 불려도 차례대로 처리한다
   camBusy = camBusy.then(async () => {
     const tr = app.tracker;
     if (camWanted !== facing || tr.wanted === facing) return;
@@ -255,135 +393,209 @@ function setCamera(facing) {
   return camBusy;
 }
 
-// ── 놀이 전환 ───────────────────────────────────────────
+// ── 놀이 고르기: @윤우아빠 채널 ──────────────────────────
+let tab = store.get('tab', 'game');
+let tabBtns = [];
+
+function openMenu() {
+  closeGuide();
+  if (app.mode) { app.mode.exit(app); app.mode = null; }
+  setTools([]); setSide([]); setScore(''); setProgress(null);
+  els.title.textContent = '';
+  document.body.classList.add('home');
+  els.menu.hidden = false;
+  els.menu.classList.remove('in'); void els.menu.offsetWidth; els.menu.classList.add('in');
+  els.count.textContent = String(modes.length);
+  renderTabs();
+  renderGrid();
+}
+
+function closeMenu() {
+  els.menu.hidden = true;
+  document.body.classList.remove('home');
+}
+
+function renderTabs() {
+  tabBtns = fill(els.tabs, CATS.map((c) => ({
+    label: `${c.name}<span class="n">${LIST.filter((x) => x.cat === c.id).length}</span>`,
+    cls: `tab${c.id === tab ? ' active' : ''}`, time: 0.7, title: c.name,
+    onClick: () => { tab = c.id; store.set('tab', tab); renderTabs(); renderGrid(); },
+  })));
+}
+
+function renderGrid() {
+  const cat = CATS.find((c) => c.id === tab) || CATS[0];
+  const items = LIST.filter((x) => x.cat === cat.id);
+  const tiles = fill(els.grid, items.map(({ mode, isNew }) => ({
+    emoji: mode.emoji, label: mode.name, cls: 'tile', time: 1.0, title: mode.name,
+    extra: `${isNew ? '<span class="new">NEW</span>' : ''}<span class="bar"></span>`,
+    onClick: (b) => {
+      b.classList.add('open');
+      sfx.whoosh();
+      setTimeout(() => setMode(mode.id), 170);
+    },
+  })));
+  tiles.forEach((b) => b.style.setProperty('--c', cat.color));
+  sizeGrid();
+}
+
+// 썸네일(9:16)을 남은 자리에 가장 크게 놓고, 채널 머리와 탭이 썸네일 줄과 같은 폭이 되게 맞춘다
+function sizeGrid() {
+  const n = els.grid.childElementCount;
+  if (!n) return;
+  const sheet = els.menu.querySelector('.sheet');
+  const pad = 36;
+  const maxW = Math.min(1600, window.innerWidth) - pad;
+  const availH = els.grid.getBoundingClientRect().height;
+  const gap = 12;
+  const cand = [];
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    let w = (maxW - gap * (cols - 1)) / cols;
+    let h = w * 16 / 9;
+    const maxH = (availH - gap * (rows - 1)) / rows;
+    if (h > maxH) { h = maxH; w = h * 9 / 16; }
+    cand.push({ cols, w, h, full: n % cols === 0 });
+  }
+  // 가장 큰 크기에 가까운 배치 중에서, 마지막 줄이 비지 않는 배치를 먼저 고른다
+  const top = Math.max(...cand.map((c) => c.w));
+  const near = cand.filter((c) => c.w >= top * 0.96);
+  const best = near.filter((c) => c.full).sort((a, b) => b.cols - a.cols)[0] || near.sort((a, b) => b.w - a.w)[0];
+  const st = els.grid.style;
+  st.setProperty('--cols', best.cols);
+  st.setProperty('--tile-w', `${Math.floor(best.w)}px`);
+  st.setProperty('--tile-h', `${Math.floor(best.h)}px`);
+  const gridW = best.cols * Math.floor(best.w) + gap * (best.cols - 1);
+  sheet.style.width = `${Math.min(window.innerWidth, Math.max(gridW + pad, Math.min(window.innerWidth, 520)))}px`;
+}
+
+// ── 놀이 들어가기 ───────────────────────────────────────
 function setMode(id) {
+  closeMenu();
+  closeGuide();
   if (app.mode?.id === id) return;
   app.mode?.exit(app);
-  setTools([]); setSide([]); setScore('');
-  app.mode = modes.find((m) => m.id === id);
-  modeBtns.forEach((b) => b.classList.toggle('active', b.dataset.id === id));
-  app.mode.enter(app);
-  setHint(app.demo && app.mode.demoHint ? app.mode.demoHint : app.mode.hint, 7);
+  setTools([]); setSide([]); setScore(''); setProgress(null);
+  const m = modes.find((x) => x.id === id);
+  app.mode = m;
+  els.title.textContent = `${m.emoji} ${m.name}`;
+  layout();
+  m.enter(app);
+  setHint('');
   noHandT = 0;
-  closeGuide();
   if (!seen.includes(id)) showGuide(id);
 }
 
-// ── 화면 배치 ───────────────────────────────────────────
-// 놀이 버튼 줄과 아래 도구 버튼의 크기에 맞춰 점수·안내 글이 겹치지 않는 자리를 잡는다.
-function layout() {
-  const st = els.stage.style;
-  const m = els.modes.getBoundingClientRect();
-  st.setProperty('--modes-b', `${Math.round(m.bottom)}px`);
-  const t = els.tools.getBoundingClientRect();
-  st.setProperty('--tools-t', els.tools.childElementCount ? `${Math.round(window.innerHeight - t.top)}px` : '0px');
-  const sd = els.side.getBoundingClientRect();
-  st.setProperty('--side-r', els.side.childElementCount ? `${Math.round(sd.right)}px` : '0px');
-}
-if (window.ResizeObserver) {
-  const ro = new ResizeObserver(layout);
-  for (const el of [els.modes, els.tools, els.side]) ro.observe(el);
-}
-
+// ── 위 줄과 오른쪽 버튼 줄 ──────────────────────────────
 function buildHud() {
-  modeBtns = fill(els.modes, modes.map((m) => ({
-    emoji: m.emoji, label: `<span class="full">${m.name}</span><span class="short">${SHORT[m.id] || m.name}</span>`,
-    title: m.name, onClick: () => setMode(m.id),
-  })));
-  modeBtns.forEach((b, i) => { b.dataset.id = modes[i].id; });
-
-  const corner = fill(els.corner, [
-    { emoji: '📸', cls: 'round', title: '사진 찍기', time: 1.1, onClick: takePhoto },
-    { emoji: '🎥', cls: 'round', title: '동영상 찍기/멈추기', time: 1.1, onClick: toggleRecord },
+  fill(els.back, [{ icon: 'back', cls: 'circle', title: '놀이 고르기', time: 0.9, onClick: openMenu }]);
+  fill(els.rail, [
+    { icon: 'camera', label: '사진', cls: 'rail', title: '사진 찍기', time: 1.1, onClick: takePhoto },
+    { icon: 'record', label: '녹화', cls: 'rail', title: '동영상 찍기', time: 1.1, onClick: toggleRecord },
     {
-      emoji: '🔊', cls: 'round', title: '소리 켜기/끄기', time: 1.1,
-      onClick: () => {
-        sfx.setMuted(!sfx.muted);
-        sound.querySelector('.emo').textContent = sfx.muted ? '🔇' : '🔊';
-      },
+      icon: sfx.muted ? 'mute' : 'sound', label: '소리', cls: 'rail', title: '소리 켜기/끄기', time: 1.1,
+      onClick: (b) => { sfx.setMuted(!sfx.muted); setIcon(b, sfx.muted ? 'mute' : 'sound'); },
     },
-    { emoji: '❓', cls: 'round', title: '놀이 방법 보기', time: 1.1, onClick: () => (guideEl ? closeGuide() : showGuide(app.mode.id)) },
-    // 휴대폰에서는 앞·뒤 카메라를 바꿀 수 있다
+    { icon: 'help', label: '방법', cls: 'rail', title: '놀이 방법 보기', time: 1.0, onClick: () => (guideEl ? closeGuide() : showGuide(app.mode?.id || 'basic')) },
     ...(IS_MOBILE && !app.demo ? [{
-      emoji: '🔄', cls: 'round', title: '카메라 앞뒤 바꾸기', time: 1.3,
+      icon: 'flip', label: '카메라', cls: 'rail', title: '카메라 앞뒤 바꾸기', time: 1.3,
       onClick: () => setCamera(app.tracker.facing === 'user' ? 'environment' : 'user'),
     }] : []),
   ]);
-  const sound = corner[2];
+  if (location.protocol === 'https:') {
+    fill(els.menuShare, [{ icon: 'share', label: '친구에게 보내기', title: '친구에게 링크 보내기', time: 1.1, onClick: share }]);
+  }
 }
 
-// ── 손 그리기 ───────────────────────────────────────────
+// ── 손 그리기 (놀이 화면) ───────────────────────────────
 function drawHands(ctx, hands) {
   ctx.save();
   ctx.lineCap = 'round';
   for (const h of hands) {
     const a = h.stale ? 0.4 : 1;
-    ctx.globalAlpha = 0.42 * a;
+    ctx.globalAlpha = 0.34 * a;
     ctx.strokeStyle = '#fff';
-    ctx.lineWidth = Math.max(2, h.size * 0.035);
+    ctx.lineWidth = Math.max(2, h.size * 0.03);
     ctx.beginPath();
     for (const [i, j] of BONES) {
       ctx.moveTo(h.pts[i].x, h.pts[i].y);
       ctx.lineTo(h.pts[j].x, h.pts[j].y);
     }
     ctx.stroke();
-    const r = Math.max(6, h.size * 0.11);
-    // 놀이마다 쓰는 손가락만 점으로 표시한다 (정해 두지 않으면 다섯 손가락 모두)
+    const r = Math.max(6, h.size * 0.1);
     const active = app.mode?.fingers;
     for (let f = 0; f < 5; f++) {
       if (active && !active.includes(f)) continue;
       const p = h.tips[f];
       ctx.fillStyle = fingerColor(h.slot, f);
-      ctx.globalAlpha = 0.28 * a;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.9, 0, 7); ctx.fill();
+      ctx.globalAlpha = 0.25 * a;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.8, 0, 7); ctx.fill();
       ctx.globalAlpha = a;
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.globalAlpha = 0.9 * a;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.38, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.36, 0, 7); ctx.fill();
     }
   }
   ctx.restore();
 }
 
-// ── 화면 한 장으로 합치기 (사진·동영상 공통) ────────────
-// 카메라 영상 위에 3D, 그림, 효과 층을 차례로 겹쳐 그린다. 버튼은 들어가지 않는다.
-const CREDIT = '🖐️ 윤우 아빠가 만든 손가락 놀이터';
+// 버튼 위에서도 보이는 검지 커서 (맨 위 층)
+const curCtx = els.cursor.getContext('2d');
+function drawCursor(tips) {
+  const g = curCtx;
+  g.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
+  g.clearRect(0, 0, app.W, app.H);
+  if (!tips.length || !els.start.hidden) return;
+  const overlay = !els.menu.hidden || guideEl;
+  for (const p of tips) {
+    if (!overlay && !p.over) continue; // 놀이 중에는 버튼 위에 있을 때만
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,0.45)';
+    g.shadowBlur = 8;
+    g.shadowOffsetY = 2;
+    g.lineWidth = 3;
+    g.strokeStyle = p.pinch ? 'rgba(255,255,255,0.5)' : '#fff';
+    g.beginPath(); g.arc(p.x, p.y, 15, 0, 7); g.stroke();
+    g.fillStyle = p.over ? C.accent : 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.arc(p.x, p.y, p.over ? 7 : 4, 0, 7); g.fill();
+    g.restore();
+  }
+}
+
+// ── 화면 한 장으로 합치기 (사진·녹화 대체용) ─────────────
 function compose(g, w, h) {
   const v = els.cam;
   if (!app.demo && v.videoWidth) {
     const s = Math.max(w / v.videoWidth, h / v.videoHeight);
     const dw = v.videoWidth * s, dh = v.videoHeight * s;
     g.save();
-    g.filter = 'brightness(0.78) saturate(1.15)';
-    if (app.tracker.mirror) { // 앞 카메라만 거울처럼 뒤집는다
-      g.translate(w, 0);
-      g.scale(-1, 1);
-    }
+    g.filter = 'brightness(0.82) saturate(1.1)';
+    if (app.tracker.mirror) { g.translate(w, 0); g.scale(-1, 1); }
     g.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
     g.restore();
   } else {
-    g.fillStyle = '#141736';
+    g.fillStyle = C.ink;
     g.fillRect(0, 0, w, h);
   }
-  if (!els.space.hidden) { // 우주 탐험의 어두운 배경
-    g.fillStyle = 'rgba(5, 6, 22, 0.86)';
-    g.fillRect(0, 0, w, h);
-  }
+  if (!els.space.hidden) { g.fillStyle = 'rgba(5, 6, 22, 0.86)'; g.fillRect(0, 0, w, h); }
   for (const layer of [els.three, els.mol, els.space, els.paint, els.fx]) {
     if (!layer.hidden && layer.width) g.drawImage(layer, 0, 0, w, h);
   }
-  // 만든 사람 표시
+  // 영상 워터마크처럼 만든 사람을 남긴다
+  const s = Math.max(15, Math.min(w, h) * 0.03);
   g.save();
-  g.font = `${Math.round(Math.max(14, Math.min(w, h) * 0.028))}px Jua, sans-serif`;
   g.textAlign = 'right';
   g.textBaseline = 'bottom';
-  g.lineWidth = 4;
-  g.lineJoin = 'round';
-  g.strokeStyle = 'rgba(13, 16, 48, 0.7)';
-  g.fillStyle = 'rgba(255, 255, 255, 0.92)';
-  g.strokeText(CREDIT, w - 14, h - 10);
-  g.fillText(CREDIT, w - 14, h - 10);
+  g.shadowColor = 'rgba(5,5,10,0.6)';
+  g.shadowBlur = s * 0.5;
+  g.shadowOffsetY = 1;
+  g.fillStyle = '#fff';
+  g.font = `800 ${Math.round(s)}px ${FONT}`;
+  g.fillText('@윤우아빠', w - s, h - s * 0.8);
+  g.font = `600 ${Math.round(s * 0.72)}px ${FONT}`;
+  g.globalAlpha = 0.85;
+  g.fillText('윤우 아빠가 만든 손가락 놀이터', w - s, h - s * 2.05);
   g.restore();
 }
 
@@ -398,12 +610,10 @@ function download(blob, ext) {
 }
 
 // ── 동영상 찍기 (화면 그대로 + 마이크 말소리) ───────────
-// 화면은 버튼·글자까지 보이는 그대로 담고, 소리는 효과음 대신 내장 마이크로 말소리를 담는다.
 const REC_MAX_SECONDS = 180;
 let rec = null; // { recorder, t0, btn, canvas?, g? }
 let recStarting = false;
 
-// 지금 탭을 보이는 그대로 찍는다. 못 하는 브라우저면 null (놀이 화면만 합쳐서 찍는다)
 async function captureScreen() {
   if (!navigator.mediaDevices?.getDisplayMedia) return null;
   return navigator.mediaDevices.getDisplayMedia({
@@ -441,18 +651,16 @@ async function toggleRecord(btn) {
     } catch (err) {
       console.warn(err);
       setHint(err.name === 'InvalidStateError'
-        ? '동영상은 마우스로 🎥 을 직접 눌러서 시작해 주세요'
-        : '화면 찍기를 취소했어요. 🎥 을 누르고 "이 탭"을 허용해 주세요', 6);
+        ? '녹화는 마우스나 손으로 녹화 버튼을 직접 눌러서 시작해 주세요'
+        : '화면 찍기를 취소했어요. 녹화를 누르고 "이 탭"을 허용해 주세요', 6);
       return;
     }
-    // 아이폰: 마이크를 쓰는 동안에는 소리 종류를 "재생+녹음"으로 바꿔야 한다
     try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* 무시 */ }
     const mic = await captureMic();
     let canvas = null, g = null, videoTracks;
     if (screen) {
       videoTracks = screen.getVideoTracks();
     } else {
-      // 화면 그대로 찍기가 안 되는 브라우저: 놀이 화면만 합쳐 그린다 (버튼은 빠진다)
       const k = Math.min(1, 1280 / Math.max(app.W, app.H));
       canvas = document.createElement('canvas');
       canvas.width = Math.round((app.W * k) / 2) * 2;
@@ -479,18 +687,19 @@ async function toggleRecord(btn) {
     recorder.onstop = () => {
       stopTracks();
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 무시 */ }
-      btn.querySelector('.emo').textContent = '🎥';
+      setIcon(btn, 'record');
+      btn.classList.remove('active');
       els.rec.hidden = true;
       rec = null;
       if (!chunks.length) { setHint('찍힌 내용이 없어요. 다시 해 보세요', 4); return; }
       download(new Blob(chunks, { type: recorder.mimeType }), recorder.mimeType.includes('mp4') ? 'mp4' : 'webm');
       setHint('🎬 동영상을 내려받기 폴더에 담았어요', 5);
     };
-    // 브라우저의 "공유 중지"를 눌러도 깔끔하게 끝낸다
     videoTracks[0].addEventListener('ended', () => { if (recorder.state !== 'inactive') recorder.stop(); });
     recorder.start(1000);
     rec = { recorder, canvas, g, t0: performance.now(), btn };
-    btn.querySelector('.emo').textContent = '⏹️';
+    setIcon(btn, 'stop');
+    btn.classList.add('active');
     els.rec.hidden = false;
     setHint(mic
       ? '🎥 화면과 말소리를 찍는 중이에요. 같은 버튼을 한 번 더 누르면 멈춰요'
@@ -504,7 +713,7 @@ function recordFrame(now) {
   const { g, canvas } = rec;
   if (g) compose(g, canvas.width, canvas.height);
   const sec = Math.floor((now - rec.t0) / 1000);
-  els.rec.textContent = `● ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  els.rec.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   if (sec >= REC_MAX_SECONDS) rec.recorder.stop();
 }
 
@@ -528,7 +737,6 @@ async function takePhoto() {
   void els.flash.offsetWidth;
   els.flash.classList.add('go');
   sfx.shutter();
-
   const c = document.createElement('canvas');
   c.width = els.fx.width; c.height = els.fx.height;
   compose(c.getContext('2d'), c.width, c.height);
@@ -550,15 +758,15 @@ function resize() {
     keep.width = els.paint.width; keep.height = els.paint.height;
     keep.getContext('2d').drawImage(els.paint, 0, 0);
   }
-  for (const c of [els.fx, els.paint]) {
+  for (const c of [els.fx, els.paint, els.cursor]) {
     c.width = Math.round(W * dpr);
     c.height = Math.round(H * dpr);
   }
   app.paint.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (keep) app.paint.drawImage(keep, 0, 0, app.W, app.H);
   app.W = W; app.H = H; app.dpr = dpr;
-  app.mode?.resize?.(app);
   layout();
+  app.mode?.resize?.(app);
 }
 
 // ── 매 프레임 ───────────────────────────────────────────
@@ -572,26 +780,121 @@ function frame(now) {
   app.t = now / 1000;
 
   const hands = app.tracker.update(now, app.W, app.H);
-  updateDwell(hands, dt);
+  const tips = updateDwell(hands, dt);
 
   const ctx = app.fx;
   ctx.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
   ctx.clearRect(0, 0, app.W, app.H);
   app.mode?.update(app, hands, dt);
   drawHands(ctx, hands);
+  drawCursor(tips);
   if (rec) recordFrame(now);
 
   if (hands.length) {
     noHandT = 0;
     if (noHandShown) { noHandShown = false; setHint(''); }
-  } else {
+  } else if (app.mode) {
     noHandT += dt;
     if (noHandT > 5 && !noHandShown) {
       noHandShown = true;
-      setHint(app.demo ? '🖱️ 마우스를 움직여 보세요!' : '👋 두 손을 카메라에 보여 주세요!', 0);
+      setHint(app.demo ? '🖱️ 마우스를 화면 위에서 움직여 보세요' : '👋 손을 카메라에 보여 주세요', 0);
     }
   }
   requestAnimationFrame(frame);
+}
+
+// ── 첫 화면: 손가락 빛 꼬리 (가만히 있으면 혼자 흐르고, 손·마우스를 대면 따라온다) ──
+function startFx() {
+  const c = els.startFx, g = c.getContext('2d');
+  const colors = ['#FFFFFF', C.accent, C.coral, C.blue, C.violet];
+  const trails = colors.map(() => []);
+  const ptr = { x: 0, y: 0, t: -9 };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onMove = (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now() / 1000; };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerdown', onMove);
+  let W = 0, H = 0, dpr = 1;
+  const size = () => {
+    W = window.innerWidth; H = window.innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  };
+  size();
+  window.addEventListener('resize', size);
+  const LIFE = 1.7;
+  function tick(nowMs) {
+    if (els.start.hidden) {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onMove);
+      window.removeEventListener('resize', size);
+      return;
+    }
+    const t = still ? 2.2 : nowMs / 1000;
+    const follow = t - ptr.t < 1.8;
+    const base = Math.min(W, H);
+    const reach = base * 0.3;
+    // 손바닥이 무대 전체를 크게 쓸고, 다섯 손가락 끝이 헤드라인 뒤로 긴 리본을 남긴다.
+    // 혼자 흐를 때는 길을 시간으로 계산해 그리므로 화면이 느려도 리본이 끊기지 않는다.
+    const tipAt = (tt, f, px, py) => {
+      const x = px ?? W * (0.5 + 0.34 * Math.sin(tt * 0.46));
+      const y = py ?? H * (0.48 + 0.17 * Math.sin(tt * 0.77 + 1.2));
+      const a = -Math.PI / 2 + Math.sin(tt * 0.6) * 0.5 + (f - 2) * 0.42;
+      const r = reach * (f === 0 ? 0.7 : 1 - Math.abs(f - 2) * 0.08);
+      return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, t: tt };
+    };
+    colors.forEach((_, f) => {
+      if (follow) {
+        const tr = trails[f];
+        tr.push(tipAt(t, f, ptr.x, ptr.y));
+        while (tr.length && t - tr[0].t > LIFE) tr.shift();
+      } else {
+        const tr = [];
+        for (let k = 0; k <= 40; k++) tr.push(tipAt(t - LIFE + (LIFE * k) / 40, f));
+        trails[f] = tr;
+      }
+    });
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    trails.forEach((tr, f) => {
+      const n = tr.length;
+      if (n < 2) return;
+      for (const [width, alpha] of [[base * 0.08, 0.2], [base * 0.024, 0.95]]) {
+        g.fillStyle = colors[f];
+        g.globalAlpha = alpha;
+        g.beginPath();
+        const L = [], R = [];
+        for (let j = 0; j < n; j++) {
+          const p0 = tr[Math.max(0, j - 1)], p1 = tr[Math.min(n - 1, j + 1)];
+          let dx = p1.x - p0.x, dy = p1.y - p0.y;
+          const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+          const w = width * 0.5 * Math.max(0, 1 - (t - tr[j].t) / LIFE);
+          L.push([tr[j].x - dy * w, tr[j].y + dx * w]);
+          R.push([tr[j].x + dy * w, tr[j].y - dx * w]);
+        }
+        g.moveTo(L[0][0], L[0][1]);
+        for (const p of L) g.lineTo(p[0], p[1]);
+        for (let j = R.length - 1; j >= 0; j--) g.lineTo(R[j][0], R[j][1]);
+        g.closePath();
+        g.fill();
+      }
+      const head = tr[n - 1];
+      g.globalAlpha = 1;
+      g.beginPath(); g.arc(head.x, head.y, base * 0.014, 0, 7); g.fill();
+    });
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+    if (!still) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+// ── 링크 보내기 ─────────────────────────────────────────
+async function share() {
+  const data = { title: '손가락 놀이터', text: '윤우 아빠가 만든 손가락 놀이터! 카메라 앞에서 손가락으로 놀아요', url: location.href.split('?')[0] };
+  try {
+    if (navigator.share) await navigator.share(data);
+    else { await navigator.clipboard.writeText(data.url); cheer('링크 복사!'); }
+  } catch { /* 공유 창을 닫은 경우 */ }
 }
 
 // ── 시작 ────────────────────────────────────────────────
@@ -606,7 +909,7 @@ function explain(err) {
     case 'NotReadableError':
       return '다른 프로그램이 카메라를 쓰고 있어요. 화상회의 앱을 끄고 다시 눌러 주세요.';
     case 'NotSupportedError':
-      return '이 브라우저에서는 카메라를 쓸 수 없어요. 크롬이나 엣지로 열어 주세요.';
+      return '이 브라우저에서는 카메라를 쓸 수 없어요. 크롬이나 사파리로 열어 주세요.';
     default:
       return '손 인식 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   }
@@ -642,38 +945,34 @@ async function start(demo) {
   }
   started = true;
   tracker.wanted = 'user';
-  // 놀이하는 동안 화면이 꺼지지 않게 한다 (되는 브라우저만)
   navigator.wakeLock?.request('screen').catch(() => {});
   app.tracker = tracker;
   app.face = face;
   app.demo = demo;
   els.status.textContent = '';
   els.start.classList.add('bye');
-  setTimeout(() => { els.start.hidden = true; }, 600);
+  setTimeout(() => { els.start.hidden = true; }, 480);
   buildHud();
   resize();
-  setMode('magic');
-  // 처음 온 친구에게는 기본 방법부터 알려 준다
-  if (!seen.includes('basic')) showGuide('basic', () => { if (!seen.includes('magic')) showGuide('magic'); });
-  // 음원을 다 읽은 뒤에 환영 소리를 낸다
+  openMenu();
+  if (!seen.includes('basic')) showGuide('basic');
   (sfx.ready || Promise.resolve()).then(() => sfx.tada());
   last = performance.now();
   requestAnimationFrame(frame);
 }
 
-// 인터넷에 올려 둔 주소라면 링크를 공유할 수 있다
-if (els.share && location.protocol === 'https:') {
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !started) return;
+  if (guideEl) closeGuide();
+  else if (app.mode) openMenu();
+});
+if (location.protocol === 'https:') {
   els.share.hidden = false;
-  els.share.addEventListener('click', async () => {
-    const data = { title: '손가락 놀이터', text: '윤우 아빠가 만든 손가락 놀이터! 카메라 앞에서 손가락으로 놀아요', url: location.href.split('?')[0] };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else { await navigator.clipboard.writeText(data.url); els.share.textContent = '✅ 링크를 복사했어요'; }
-    } catch { /* 공유 창을 닫은 경우 */ }
-  });
+  els.share.addEventListener('click', share);
 }
-
 window.addEventListener('resize', resize);
 els.go.addEventListener('click', () => start(false));
 els.goDemo.addEventListener('click', () => start(true));
+document.body.classList.add('home');
+startFx();
 resize();

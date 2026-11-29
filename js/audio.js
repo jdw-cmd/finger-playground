@@ -128,11 +128,44 @@ function wake() {
   if (keepAlive?.paused) keepAlive.play().catch(() => {});
 }
 
+// ── 말소리 (기기에 들어 있는 음성으로 읽어 준다) ─────────
+const speech = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+let voiceList = [];
+function loadVoices() { voiceList = speech?.getVoices() || []; }
+function voiceFor(lang) {
+  if (!voiceList.length) loadVoices();
+  const base = lang.slice(0, 2);
+  const same = voiceList.filter((v) => v.lang?.replace('_', '-').startsWith(base));
+  return same.find((v) => v.lang === lang && /Yuna|Siri|Google|Samantha|Premium|Enhanced/i.test(v.name))
+    || same.find((v) => v.lang === lang) || same[0] || null;
+}
+
 export const sfx = {
   ready: null,
 
+  // 글을 소리 내어 읽는다. queue가 false면 읽던 것을 멈추고 바로 읽는다.
+  say(text, lang = 'ko-KR', queue = false) {
+    if (!speech || muted || !text) return;
+    try {
+      if (!queue) speech.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = lang.startsWith('en') ? 0.85 : 1;
+      u.pitch = 1.05;
+      const v = voiceFor(lang);
+      if (v) u.voice = v;
+      speech.speak(u);
+    } catch { /* 말소리를 못 내는 기기 */ }
+  },
+
   init() {
     unlockPhone();
+    // 아이폰은 처음 말소리를 사용자가 누른 순간에 열어 둬야 한다
+    if (speech && !voiceList.length) {
+      loadVoices();
+      speech.addEventListener?.('voiceschanged', loadVoices);
+      try { speech.speak(new SpeechSynthesisUtterance('')); } catch { /* 무시 */ }
+    }
     if (ctx) { wake(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -157,6 +190,7 @@ export const sfx = {
   get muted() { return muted; },
   setMuted(m) {
     muted = m;
+    if (m) speech?.cancel();
     if (master) master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.03);
   },
 
