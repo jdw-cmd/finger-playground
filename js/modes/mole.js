@@ -1,7 +1,7 @@
 // 🔨 구구단 두더지 — 위에 나온 문제의 답을 든 두더지를 검지(망치)로 콩!
 // 구구단, 더하기·빼기, 나누기 중에서 고른다. 10문제가 한 판이고, 틀려도 점수는 깎이지 않는다.
 
-import { C, label, drawEmoji, snap, display } from '../ui.js';
+import { C, label, drawEmoji, snap, display, softShadow } from '../ui.js';
 
 const ROUND = 10;
 const UP_TIME = 2.4; // 두더지가 올라와 있는 시간(초)
@@ -62,14 +62,11 @@ function drawMole(ctx, x, y, r, value, state) {
   const ink = state === 'laugh' ? '#fff' : C.ink;
   ctx.save();
   ctx.translate(x, y);
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-  ctx.shadowBlur = r * 0.35;
-  ctx.shadowOffsetY = r * 0.08;
+  softShadow(ctx, 0, -h * 0.375 + r * 0.08, w, h * 1.25, { alpha: 0.4 });
   ctx.fillStyle = fill;
   ctx.beginPath();
   ctx.roundRect(-w / 2, -h, w, h * 1.25, w * 0.2);
   ctx.fill();
-  ctx.shadowColor = 'transparent';
   ctx.fillStyle = ink;
   ctx.font = display(Math.min(w * 0.62, r * 1.25) * (String(value).length > 2 ? 0.8 : 1));
   ctx.textAlign = 'center';

@@ -1,6 +1,8 @@
 // 손 인식 엔진: 카메라 영상에서 두 손(손가락 10개)을 찾아
 // 화면 좌표와 "집기 / 손가락 맞대기 / 펴기" 같은 동작으로 바꿔 준다.
 
+import { lap, mark } from './perf.js';
+
 const MP_VERSION = '0.10.14';
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
 const MODEL_URL =
@@ -47,12 +49,16 @@ function palmOf(pts) {
 function newTrack(slot, raw) {
   return {
     slot,
-    pts: raw.map((p) => ({ x: p.x, y: p.y })),
+    pts: raw.map((p) => ({ x: p.x, y: p.y })), // 화면에 쓰는 위치 (조금 앞질러 그린 값)
+    // 보정 상태: x,y 걸러 낸 위치 / rx,ry 바로 전 원래 값 / dx,dy 걸러 낸 속도 / vx,vy 앞지르기용 속도
+    _f: raw.map((p) => ({ x: p.x, y: p.y, rx: p.x, ry: p.y, dx: 0, dy: 0, vx: 0, vy: 0 })),
+    _at: 0,
     tips: [],
     palm: { x: 0, y: 0 },
     size: 1,
     pinch: false, pinchStart: false, pinchEnd: false, _pp: false,
     pinchPos: { x: 0, y: 0 },
+    pinchAt: { x: 0, y: 0 }, // 앞지르지 않은 집기 위치 (그림처럼 남는 것에 쓴다)
     touch: [false, false, false, false, false],
     touchStart: [false, false, false, false, false],
     _pt: [false, false, false, false, false],
@@ -62,29 +68,67 @@ function newTrack(slot, raw) {
   };
 }
 
-// 떨림은 줄이고, 빠른 움직임은 바로 따라가도록 속도에 따라 보정 강도를 바꾼다
-function smooth(t, raw) {
-  const k = Math.max(20, t.size * 0.35);
+// One Euro 필터: 가만히 있으면 떨림을 줄이고, 빠르면 바로 따라간다.
+// 값은 30Hz 인식·60Hz 그리기를 흉내 낸 실험으로 골랐다 (앞지르기와 함께 쓸 때 가장 덜 늦었다).
+const MIN_CUTOFF = 1.8, BETA = 0.03, D_CUTOFF = 6;
+const alphaOf = (hz, dt) => 1 / (1 + 1 / (2 * Math.PI * hz * dt));
+
+function smooth(t, raw, at) {
+  const dt = clamp((at - t._at) / 1000 || 0.033, 0.008, 0.12);
+  t._at = at;
+  const ad = alphaOf(D_CUTOFF, dt);
   for (let i = 0; i < 21; i++) {
-    const s = t.pts[i], r = raw[i];
-    const a = clamp(0.35 + Math.hypot(r.x - s.x, r.y - s.y) / k, 0.35, 1);
+    const s = t._f[i], r = raw[i];
+    s.dx += ((r.x - s.rx) / dt - s.dx) * ad;
+    s.dy += ((r.y - s.ry) / dt - s.dy) * ad;
+    s.rx = r.x; s.ry = r.y;
+    const a = alphaOf(MIN_CUTOFF + BETA * Math.hypot(s.dx, s.dy), dt);
+    const px = s.x, py = s.y;
     s.x += (r.x - s.x) * a;
     s.y += (r.y - s.y) * a;
+    s.vx += ((s.x - px) / dt - s.vx) * 0.6;
+    s.vy += ((s.y - py) / dt - s.vy) * 0.6;
   }
 }
 
-function derive(t) {
+// 인식과 인식 사이: 움직이던 속도로 최대 45ms만 앞질러 그린다. 가만히 있을 때는 앞지르지 않는다.
+const LEAD_MAX = 45, LEAD_K = 0.8;
+function predict(t, now, on) {
+  const lead = on ? clamp(now - t._at, 0, LEAD_MAX) / 1000 * LEAD_K : 0;
+  for (let i = 0; i < 21; i++) {
+    const s = t._f[i], p = t.pts[i];
+    const k = lead * clamp((Math.hypot(s.vx, s.vy) - 60) / 200, 0, 1);
+    p.x = s.x + s.vx * k;
+    p.y = s.y + s.vy * k;
+  }
+  place(t);
+}
+
+// 위치에서 바로 나오는 값
+function place(t) {
   const p = t.pts;
+  t.palm = palmOf(p);
+  t.pinchPos.x = (p[4].x + p[8].x) / 2;
+  t.pinchPos.y = (p[4].y + p[8].y) / 2;
+}
+
+// 3차원에서 손끝이 가운데 마디보다 손목에서 얼마나 먼지 (1.1 안팎이 편 손가락의 경계)
+const reach3 = (w, tip) => Math.hypot(w[tip].x - w[0].x, w[tip].y - w[0].y, w[tip].z - w[0].z)
+  / (Math.hypot(w[tip - 2].x - w[0].x, w[tip - 2].y - w[0].y, w[tip - 2].z - w[0].z) || 1);
+
+// 걸러 낸 위치(앞지르기 전)로 손 모양을 알아본다
+function derive(t, world) {
+  const p = t._f;
   const size = Math.max(dist(p[0], p[9]), dist(p[5], p[17]) * 1.5, 1);
   t.size = size;
-  t.palm = palmOf(p);
-  t.tips = TIP_IDS.map((i) => p[i]);
+  t.tips = TIP_IDS.map((i) => t.pts[i]);
+  t.pinchAt.x = (p[4].x + p[8].x) / 2;
+  t.pinchAt.y = (p[4].y + p[8].y) / 2;
 
   // 엄지+검지 집기 (붙였다 뗐다 할 때 깜빡이지 않게 기준을 두 개 둔다)
   const d = dist(p[4], p[8]) / size;
   if (t.pinch) { if (d > 0.6) t.pinch = false; }
   else if (d < 0.35) t.pinch = true;
-  t.pinchPos = { x: (p[4].x + p[8].x) / 2, y: (p[4].y + p[8].y) / 2 };
 
   // 엄지와 나머지 손가락 맞대기
   for (let f = 1; f < 5; f++) {
@@ -98,7 +142,11 @@ function derive(t) {
   let n = 0;
   for (let f = 1; f < 5; f++) {
     const tip = TIP_IDS[f];
-    t.ext[f] = dist(p[tip], p[0]) > dist(p[tip - 2], p[0]) * 1.12;
+    // 화면에서도 3차원에서도 멀어야 편 것으로 본다 (손가락이 카메라를 향해 길어 보이는 착각을 막는다).
+    // 켜짐·꺼짐 기준을 조금 달리해 경계에서 깜빡이지 않게 한다. 세계 좌표가 없으면(마우스) 화면만 본다.
+    const on = t.ext[f];
+    t.ext[f] = dist(p[tip], p[0]) > dist(p[tip - 2], p[0]) * (on ? 1.07 : 1.12)
+      && (!world || reach3(world, tip) > (on ? 1.04 : 1.1));
     if (t.ext[f]) n++;
   }
   t.open = n >= 3 && !t.pinch;
@@ -118,6 +166,23 @@ const TEMPLATE = [
   [0.42, -0.78], [0.5, -1.08], [0.55, -1.28], [0.58, -1.45],
 ];
 
+// 일부 브라우저는 비디오를 사진으로 떼면 까맣거나 돌아간 채로 나온다. 작게 줄여 원래 화면과 비교한다.
+function sameImage(frame, video) {
+  try {
+    const px = (src) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 16;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(src, 0, 0, 16, 16);
+      return g.getImageData(0, 0, 16, 16).data;
+    };
+    const a = px(frame), b = px(video);
+    let sum = 0;
+    for (let i = 0; i < a.length; i++) if (i % 4 !== 3) sum += Math.abs(a[i] - b[i]);
+    return sum / 768 < 45;
+  } catch { return true; }
+}
+
 export class HandTracker {
   constructor(video) {
     this.video = video;
@@ -129,6 +194,8 @@ export class HandTracker {
     this.W = 1; this.H = 1;
     this._lastVT = -1;
     this._detTime = 0;
+    this.worker = null;
+    this._pending = null;
     this.mouse = { x: 0, y: 0, down: false, shift: false, inside: false, count: 1, fist: '' };
   }
 
@@ -137,6 +204,7 @@ export class HandTracker {
     if (!navigator.mediaDevices?.getUserMedia) {
       const e = new Error('no-media'); e.name = 'NotSupportedError'; throw e;
     }
+    this._id = (this._id || 0) + 1; // 지금 인식 중인 화면은 버린다
     // 휴대폰은 카메라 두 개를 동시에 열지 못하므로 먼저 끈다
     this.video.srcObject?.getTracks().forEach((t) => t.stop());
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -150,26 +218,115 @@ export class HandTracker {
     this.facing = got === 'environment' ? 'environment' : 'user';
     this.mirror = this.facing === 'user';
     this._lastVT = -1;
+    this._id = (this._id || 0) + 1;
+    this._pending = null;
     this.tracks.fill(null);
   }
 
+  // 손 인식 준비: 일꾼에서 돌려 보고, 안 되면 예전처럼 본 작업에서 돌린다 (?worker=0 이면 처음부터 본 작업)
   async initModel() {
-    const vision = await import(`${MP_BASE}/vision_bundle.mjs`);
-    const fileset = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
-    const opts = (delegate) => ({
-      baseOptions: { modelAssetPath: MODEL_URL, delegate },
+    this.options = {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
       runningMode: 'VIDEO',
       numHands: IS_MOBILE ? 4 : MAX_HANDS,
       // 여럿이 서면 손이 작게 잡히므로 처음 찾는 기준을 조금 낮춘다
       minHandDetectionConfidence: 0.4,
       minHandPresenceConfidence: 0.5,
       minTrackingConfidence: 0.5,
-    });
+    };
+    if (await this._initWorker()) return;
+    await this._initMain();
+  }
+
+  async _initMain() {
+    const vision = await import(`${MP_BASE}/vision_bundle.mjs`);
+    const fileset = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+    const opts = (delegate) => ({ ...this.options, baseOptions: { ...this.options.baseOptions, delegate } });
     try {
       this.landmarker = await vision.HandLandmarker.createFromOptions(fileset, opts('GPU'));
     } catch {
       this.landmarker = await vision.HandLandmarker.createFromOptions(fileset, opts('CPU'));
     }
+  }
+
+  async _initWorker() {
+    if (new URLSearchParams(location.search).get('worker') === '0') return false;
+    if (!window.Worker || !window.OffscreenCanvas || !window.createImageBitmap) return false;
+    // 그림 카드 없이 OffscreenCanvas가 안 되는 기기는 일꾼에서 느려진다
+    try { if (!new OffscreenCanvas(1, 1).getContext('webgl2')) return false; } catch { return false; }
+    let w;
+    try { w = new Worker(new URL('./hand-worker.js', import.meta.url)); } catch { return false; }
+    const ok = await new Promise((done) => {
+      // 느린 인터넷에서 내려받는 중에 끊지 않도록, 진전이 있을 때마다 기다리는 시간을 새로 잡는다
+      let timer = 0;
+      const end = (v) => { clearTimeout(timer); done(v); };
+      const wait = () => { clearTimeout(timer); timer = setTimeout(() => done(false), 60000); };
+      wait();
+      w.onmessage = ({ data }) => (data.type === 'step' ? wait() : end(data.type === 'ready'));
+      w.onerror = () => end(false);
+      w.postMessage({ type: 'init', base: MP_BASE, options: this.options });
+    });
+    if (!ok) { w.terminate(); return false; }
+    this.worker = w;
+    this._busy = false; this._got = 0; this._slow = 0; this._fails = 0; this._sentAt = 0;
+    // 다른 앱에 다녀오는 동안 멈춘 시간은 세지 않는다
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this._sentAt = performance.now(); });
+    w.onmessage = ({ data }) => this._onWorker(data);
+    w.onerror = () => this._dropWorker('일꾼 오류');
+    return true;
+  }
+
+  // 일꾼이 고장 났거나 너무 느리면 본 작업 방식으로 돌아간다
+  _dropWorker(why) {
+    if (!this.worker) return;
+    console.warn('손 인식을 본 작업으로 바꿔요:', why);
+    this.worker.terminate();
+    this.worker = null;
+    this._busy = false;
+    this._pending = null;
+    const retry = (n) => this._initMain().catch((err) => {
+      console.error(err);
+      if (n > 0) setTimeout(() => retry(n - 1), 3000);
+    });
+    retry(5);
+  }
+
+  _onWorker(d) {
+    this._busy = false;
+    if (d.type === 'error') {
+      if (++this._fails >= 3) this._dropWorker(d.message);
+      return;
+    }
+    if (d.type !== 'result' || d.id !== this._id) return; // 카메라를 바꾸기 전 화면의 결과는 버린다
+    this._fails = 0;
+    lap('손 인식(일꾼)', performance.now() - d.ms);
+    // 처음 몇 번은 준비하느라 느리다. 그 뒤로도 계속 느리면 포기한다.
+    if (++this._got > 10 && this._got <= 50 && d.ms > 350 && ++this._slow >= 15) { this._dropWorker('너무 느림'); return; }
+    this._pending = { dets: this._map(d.landmarks, d.world, d.labels), at: d.ts };
+  }
+
+  // 새 카메라 화면이 있고 일꾼이 쉬고 있으면 한 장 보낸다
+  _send(now) {
+    const v = this.video;
+    if (this._busy) {
+      if (now - this._sentAt > 4000) this._dropWorker('대답 없음');
+      return;
+    }
+    if (v.readyState < 2 || v.currentTime === this._lastVT) return;
+    this._lastVT = v.currentTime;
+    this._busy = true;
+    this._sentAt = now;
+    const w = this.worker, id = this._id;
+    createImageBitmap(v).then((frame) => {
+      if (this.worker !== w) { frame.close(); return; }
+      if (id !== this._id || v.readyState < 2) { frame.close(); this._busy = false; return; } // 그 사이 카메라가 바뀌었다
+      if (this._got < 3 && !sameImage(frame, v)) { frame.close(); this._dropWorker('화면 사진이 다르게 나옴'); return; }
+      w.postMessage({ type: 'frame', frame, ts: now, id }, [frame]);
+    }).catch((err) => {
+      if (this.worker !== w) return;
+      this._busy = false;
+      if (++this._fails >= 3) this._dropWorker(String(err));
+    });
   }
 
   // 카메라 없이 마우스로 손을 흉내 낸다: 움직이기=손, 누르기=집기, Shift=두 손,
@@ -248,22 +405,30 @@ export class HandTracker {
     const v = this.video;
     if (!this.landmarker || v.readyState < 2 || v.currentTime === this._lastVT) return null;
     this._lastVT = v.currentTime;
+    const m = mark();
     const res = this.landmarker.detectForVideo(v, now);
+    lap('손 인식(본)', m);
     const hd = res.handedness || res.handednesses || [];
-    // 영상은 (앞 카메라면 거울처럼 뒤집어) 화면을 가득 채우도록(cover) 보여 준다
-    const mir = this.mirror;
+    return this._map(res.landmarks || [], res.worldLandmarks || [], hd.map((h) => h[0]?.categoryName || 'Right'));
+  }
+
+  // 영상은 (앞 카메라면 거울처럼 뒤집어) 화면을 가득 채우도록(cover) 보여 준다
+  _map(landmarks, world, labels) {
+    const v = this.video, mir = this.mirror;
     const vw = v.videoWidth || 1, vh = v.videoHeight || 1;
     const s = Math.max(this.W / vw, this.H / vh);
     const dw = vw * s, dh = vh * s;
     const ox = (this.W - dw) / 2, oy = (this.H - dh) / 2;
-    return (res.landmarks || []).map((lm, i) => ({
-      label: hd[i]?.[0]?.categoryName || 'Right',
+    return landmarks.map((lm, i) => ({
+      label: labels[i] || 'Right',
+      world: world[i]?.length === 21 ? world[i] : null,
       pts: lm.map((p) => ({ x: ox + (mir ? 1 - p.x : p.x) * dw, y: oy + p.y * dh })),
     }));
   }
 
   // 새로 찾은 손을 이전 프레임의 손과 이어 붙인다 (가까운 손끼리 짝짓기)
-  _ingest(rawDets, now) {
+  // at: 그 화면이 찍힌 때 (일꾼에서 늦게 온 결과는 지금보다 앞선다)
+  _ingest(rawDets, now, at = now) {
     const tracks = this.tracks;
     const N = tracks.length;
 
@@ -307,9 +472,9 @@ export class HandTracker {
       let t = tracks[s];
       if (d) {
         if (!t) t = tracks[s] = newTrack(s, d.pts);
-        else smooth(t, d.pts);
+        if (t._at) smooth(t, d.pts, at); else t._at = at;
         t.lastSeen = now;
-        derive(t);
+        derive(t, d.world);
       } else if (t && now - t.lastSeen > GRACE_MS) {
         tracks[s] = null;
       }
@@ -321,14 +486,23 @@ export class HandTracker {
   update(now, W, H) {
     this.W = W; this.H = H;
     if (this.demo) this._ingest(this._demoDets(), now);
-    else {
+    else if (this.worker) {
+      const got = this._pending;
+      this._pending = null;
+      if (got && now - got.at < 600) this._ingest(got.dets, now, got.at); // 너무 묵은 결과는 버린다
+      this._send(now);
+    } else {
       const dets = this._detect(now);
       if (dets) this._ingest(dets, now);
     }
     const out = [];
     for (const t of this.tracks) {
       if (!t) continue;
-      t.stale = t.lastSeen !== this._detTime;
+      // 인식 결과가 한동안 안 오면(일꾼 멈춤, 영상 멈춤) 손도 놓는다 — 얼어붙은 손이 버튼을 누르지 않게
+      const age = now - t.lastSeen;
+      if (age > 700) { this.tracks[t.slot] = null; continue; }
+      t.stale = t.lastSeen !== this._detTime || age > 450;
+      predict(t, now, !this.demo && !t.stale);
       t.pinchStart = t.pinch && !t._pp;
       t.pinchEnd = !t.pinch && t._pp;
       t._pp = t.pinch;

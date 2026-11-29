@@ -6,6 +6,7 @@ import { HandTracker, fingerColor, BONES, IS_MOBILE } from './hands.js';
 import { FaceTracker } from './face.js';
 import { sfx } from './audio.js';
 import { C, FONT } from './ui.js';
+import { PERF, mark, lap, tickPerf, takePerf } from './perf.js';
 import { createMagicMode } from './modes/magic.js';
 import { createBubbleMode } from './modes/bubbles.js';
 import { createDrawMode } from './modes/draw.js';
@@ -277,13 +278,13 @@ function updateDwell(hands, dt) {
   for (const h of hands) if (!h.stale) tips.push({ x: h.pts[8].x, y: h.pts[8].y, pinch: h.pinch, over: false });
   const scope = dwellScope();
   for (const el of document.querySelectorAll('.dwell')) {
-    const d = el._dwell;
-    const live = scope === document ? !el.closest('#menu, #guide') : scope.contains(el);
     let inside = false;
-    if (live && tips.length) {
+    if (tips.length && (scope === document ? !el.closest('#menu, #guide') : scope.contains(el))) {
       const r = el.getBoundingClientRect();
       if (r.width) {
-        const pad = 6;
+  // 자리를 모두 읽은 뒤에 한꺼번에 쓴다 (읽기·쓰기를 섞으면 버튼마다 화면 배치를 다시 계산한다)
+  const list = [];
+  const pad = 6;
         for (const p of tips) {
           if (p.pinch) continue;
           if (p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad) { inside = true; p.over = true; }
@@ -292,13 +293,25 @@ function updateDwell(hands, dt) {
     }
     if (inside && !d.lock) {
       d.p += dt / d.time;
-      if (d.p >= 1) el.click();
+      if (d.p >= 1) { pressed.push(el); d.p = 0; }
     } else if (!inside) {
       d.p = Math.max(0, d.p - dt * 3);
       d.lock = false;
     }
-    el.style.setProperty('--p', d.p.toFixed(3));
-    el.classList.toggle('hover', inside);
+    list.push(el, inside);
+  }
+  const pressed = [];
+  for (let i = 0; i < list.length; i += 2) {
+    const el = list[i], inside = list[i + 1], d = el._dwell;
+    // 바뀐 것만 쓴다
+    const v = d.p.toFixed(3);
+    if (d.shown !== v) { d.shown = v; el.style.setProperty('--p', v); }
+    if (d.hover !== inside) { d.hover = inside; el.classList.toggle('hover', inside); }
+  }
+  // 앞선 버튼이 화면을 바꿨으면 가려진 버튼은 누르지 않는다
+  for (const el of pressed) {
+    const now = dwellScope();
+    if (el.isConnected && el.getClientRects().length && (now === document ? !el.closest('#menu, #guide') : now.contains(el))) el.click();
   }
   return tips;
 }
@@ -549,11 +562,15 @@ function drawCursor(tips) {
   const g = curCtx;
   g.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
   g.clearRect(0, 0, app.W, app.H);
-  if (!tips.length || !els.start.hidden) return;
-  const overlay = !els.menu.hidden || guideEl;
+  curDrawn = show;
+  if (!show) return;
   for (const p of tips) {
+let curDrawn = false;
     if (!overlay && !p.over) continue; // 놀이 중에는 버튼 위에 있을 때만
     g.save();
+  const overlay = !els.menu.hidden || guideEl;
+  const show = els.start.hidden && tips.some((p) => overlay || p.over);
+  if (!show && !curDrawn) return; // 그릴 것도 지울 것도 없다
     g.shadowColor = 'rgba(0,0,0,0.45)';
     g.shadowBlur = 8;
     g.shadowOffsetY = 2;
@@ -785,25 +802,36 @@ function frame(now) {
   const hands = app.tracker.update(now, app.W, app.H);
   const tips = updateDwell(hands, dt);
 
+  step(now);
+  requestAnimationFrame(frame);
+}
+if (PERF) window.__perf = { app, step, takePerf };
+
+function step(now) {
   const ctx = app.fx;
   ctx.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
   ctx.clearRect(0, 0, app.W, app.H);
   app.mode?.update(app, hands, dt);
+  let m = mark();
   drawHands(ctx, hands);
+  lap('손', m); m = mark();
   drawCursor(tips);
+  lap('버튼', m); m = mark();
   if (rec) recordFrame(now);
 
   if (hands.length) {
     noHandT = 0;
     if (noHandShown) { noHandShown = false; setHint(''); }
+  lap('놀이', m); m = mark();
   } else if (app.mode) {
     noHandT += dt;
+  lap('손그림', m);
+  tickPerf(now);
     if (noHandT > 5 && !noHandShown) {
       noHandShown = true;
       setHint(app.demo ? '🖱️ 마우스를 화면 위에서 움직여 보세요' : '👋 손을 카메라에 보여 주세요', 0);
     }
   }
-  requestAnimationFrame(frame);
 }
 
 // ── 첫 화면: 손가락 빛 꼬리 (가만히 있으면 혼자 흐르고, 손·마우스를 대면 따라온다) ──

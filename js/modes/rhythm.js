@@ -1,7 +1,7 @@
 // 🎵 리듬 놀이 — 음표 동그라미가 나타나고 바깥 고리가 줄어든다. 고리가 딱 맞을 때 검지로 콕!
 // 맞힌 음표만 소리가 나서, 잘 칠수록 노래가 완성된다. 동그라미 색과 글자는 계이름(도레미)이다.
 
-import { C, label, snap, font } from '../ui.js';
+import { C, label, snap, font, softShadow } from '../ui.js';
 
 // 음 이름 → MIDI (가운데 도 = 60)
 const PITCH = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71, c: 72, d: 74, e: 76 };
@@ -253,9 +253,7 @@ export function createRhythmMode() {
           ctx.lineWidth = Math.max(3, R * 0.08);
           ctx.beginPath(); ctx.arc(nt.x, nt.y, ring, 0, 7); ctx.stroke();
         }
-        ctx.shadowColor = 'rgba(0,0,0,0.4)';
-        ctx.shadowBlur = R * 0.4;
-        ctx.shadowOffsetY = R * 0.06;
+        softShadow(ctx, nt.x, nt.y + R * 0.06, R * 2, R * 2, { round: true });
         ctx.fillStyle = color;
         ctx.beginPath(); ctx.arc(nt.x, nt.y, R * snap(appear), 0, 7); ctx.fill();
         ctx.restore();

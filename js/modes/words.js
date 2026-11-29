@@ -134,7 +134,9 @@ export function createWordsMode() {
         const gain = 10 + (misses === 0 ? 5 : 0);
         score += gain;
         showScore(app);
+        const solved = word;
         setTimeout(() => {
+          if (word !== solved) return; // 그 사이 놀이를 나갔거나 다음 단어로 넘어갔다
           app.sfx.say(word[0].toLowerCase(), 'en-US');
           app.sfx.say(word[2], 'ko-KR', true);
           app.sfx.tada();

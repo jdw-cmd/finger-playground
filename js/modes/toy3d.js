@@ -3,6 +3,7 @@
 // 같은 틀로 놀이 두 개를 만든다: 장난감(🚀 3D 장난감)과 분자 모형(⚗️ 분자).
 
 import { label, C } from '../ui.js';
+import { IS_MOBILE } from '../hands.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -303,8 +304,8 @@ export function createToyMode(variant = 'toy') {
     loading = true;
     try {
       THREE = await import(THREE_URL);
-      renderer = new THREE.WebGLRenderer({ canvas: canvasOf(app), alpha: true, antialias: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer = new THREE.WebGLRenderer({ canvas: canvasOf(app), alpha: true, antialias: !IS_MOBILE, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
       camera.position.set(0, 1.2, 9.6);

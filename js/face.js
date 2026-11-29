@@ -1,12 +1,14 @@
 // 얼굴 인식: 카메라 영상에서 입의 위치와 "벌렸는지"를 찾아 준다 (과일 먹기용).
 // 필요한 놀이에서만 켜고, 손 인식보다 드물게(1초에 약 15번) 돌려서 느려지지 않게 한다.
 
+import { IS_MOBILE } from './hands.js';
+
 const MP_VERSION = '0.10.14';
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
-const MAX_FACES = 4;
-const INTERVAL_MS = 66;
+const MAX_FACES = IS_MOBILE ? 2 : 4;
+const INTERVAL_MS = IS_MOBILE ? 90 : 66;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export class FaceTracker {

@@ -265,7 +265,7 @@ export function createDrawMode() {
           if (!h || !h.pinch) { live[slot] = null; continue; }
           if (h.stale) continue;
           if (h.pinchStart) app.sfx.pinch();
-          const p = h.pinchPos;
+          const p = h.pinchAt;
           if (color.id === 'eraser') erase(p.x, p.y, SIZES[sizeIdx].w * 1.6);
           else addPoint(slot, p.x, p.y, depth[slot]);
         }

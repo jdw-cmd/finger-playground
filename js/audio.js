@@ -36,9 +36,13 @@ async function load(name) {
 }
 
 function loadAll() {
-  const names = [...ONE_SHOTS];
-  for (const [voice, notes] of Object.entries(VOICES)) for (const m of notes) names.push(`${voice}_${m}`);
-  return Promise.all(names.map(load));
+  // 효과음을 먼저 읽고, 악기 음원은 화면이 한가할 때 이어서 읽는다 (시작할 때 손 인식 준비와 겹치지 않게)
+  const tones = [];
+  for (const [voice, notes] of Object.entries(VOICES)) for (const m of notes) tones.push(`${voice}_${m}`);
+  const first = Promise.all(ONE_SHOTS.map(load));
+  const later = async () => { for (let i = 0; i < tones.length; i += 6) await Promise.all(tones.slice(i, i + 6).map(load)); };
+  first.then(() => (window.requestIdleCallback ? requestIdleCallback(later, { timeout: 2500 }) : setTimeout(later, 600)));
+  return first;
 }
 
 // 음원 하나를 튼다. 돌려주는 stop(fade)로 부드럽게 끌 수 있다. 못 틀면 null.

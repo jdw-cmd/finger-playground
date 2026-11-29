@@ -3,6 +3,7 @@
 // (거리와 크기는 한 화면에 보이도록 줄인 것이라 실제 비율과 다르다)
 
 import { label, C } from '../ui.js';
+import { IS_MOBILE } from '../hands.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -171,8 +172,8 @@ export function createSpaceMode() {
     loading = true;
     try {
       THREE = await import(THREE_URL);
-      renderer = new THREE.WebGLRenderer({ canvas: app.els.space, alpha: true, antialias: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer = new THREE.WebGLRenderer({ canvas: app.els.space, alpha: true, antialias: !IS_MOBILE, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
       focus = new THREE.Vector3();
       tmp = new THREE.Vector3();
       build();

@@ -442,7 +442,7 @@ export function createFruitMode() {
       }
 
       // ── 칼날(검지 끝) 움직임과 자르기 ──
-      const minSpeed = base * 0.5;
+      const minSpeed = base * 0.35; // 인식 사이도 이어 그려서 속도가 실제 값으로 잡힌다 (예전에는 부풀려졌다)
       for (let slot = 0; slot < MAX_HANDS; slot++) {
         const b = blades[slot];
         while (b.pts.length && t - b.pts[0].t > TRAIL_LIFE) b.pts.shift();

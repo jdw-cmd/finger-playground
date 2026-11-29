@@ -730,3 +730,12 @@ body.home #dock, body.home #rail, body.home #score, body.home #back, body.home #
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* 손가락 기기(휴대폰): 움직이는 카메라 위의 흐림 효과는 매 프레임 다시 계산돼 무겁다.
+   작은 버튼은 흐림 대신 조금 더 진한 연기색, 화면을 덮는 창은 진한 바탕으로 대신한다. */
+@media (pointer: coarse) {
+  :root { --smoke: rgba(13, 13, 18, 0.58); }
+  .btn, .btn.rail .ico { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #menu { background: rgba(13, 13, 18, 0.88); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #guide, #names { background: rgba(13, 13, 18, 0.6); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
