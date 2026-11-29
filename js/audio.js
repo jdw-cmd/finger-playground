@@ -7,6 +7,7 @@ const ONE_SHOTS = [
   'pop_1', 'pop_2', 'pop_3', 'plop', 'boom_1', 'boom_2', 'burst_1', 'burst_2',
   'slice_1', 'slice_2', 'slice_3', 'swish_1', 'swish_2', 'swish_3', 'splash_1', 'splash_2',
   'bite', 'toss', 'boing', 'bomb', 'fuse', 'munch_1', 'munch_2', 'rocket', 'armor', 'clank', 'thud',
+  'kick', 'hat', 'clap', 'crash', 'zap',
 ];
 // 악기마다 몇 음만 녹음해 두고, 그 사이 음은 가장 가까운 음원을 빠르게/느리게 틀어 만든다 (숫자는 MIDI 음 번호)
 const VOICES = {
@@ -14,6 +15,8 @@ const VOICES = {
   piano: [60, 63, 66, 69, 72, 75, 78, 81, 84],
   marimba: [60, 63, 66, 69, 72, 75, 78, 81, 84],
   musicbox: [60, 63, 66, 69, 72, 75, 78, 81, 84],
+  pluck: [60, 63, 66, 69, 72, 75, 78, 81, 84],
+  bass: [36, 41, 43],
 };
 const MAX_PLAYING = 48;
 
@@ -279,4 +282,14 @@ export const sfx = {
   armor() { play('armor', { vol: 0.8 }); },
   // 바닥 사람들: 쿵 하고 넘어지는 소리
   thud() { if (!play('thud', { vol: 0.9, rate: jitter(0.12) })) this.boing(); },
+
+  // 리듬 베기: 북·하이햇·낮은 음을 앞으로 delay초 뒤에 치도록 미리 예약한다
+  drum(name, delay, vol = 0.8) { return play(name, { vol, delay: Math.max(0, delay), rate: 1 }); },
+  bassNote(midi, delay, vol = 0.8) {
+    let best = VOICES.bass[0];
+    for (const m of VOICES.bass) if (Math.abs(m - midi) < Math.abs(best - midi)) best = m;
+    return play(`bass_${best}`, { vol, delay: Math.max(0, delay), rate: 2 ** ((midi - best) / 12) });
+  },
+  zap() { play('zap', { vol: 0.5, rate: jitter(0.1) }); },
+  crash() { play('crash', { vol: 0.6 }); },
 };

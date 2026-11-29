@@ -336,6 +336,98 @@
   {
    "name": "thud",
    "sound": "hurt/thud"
+  },
+  {
+   "name": "kick",
+   "sound": "kick/punch"
+  },
+  {
+   "name": "hat",
+   "sound": "hat/closed"
+  },
+  {
+   "name": "clap",
+   "sound": "clap/electro"
+  },
+  {
+   "name": "crash",
+   "sound": "crash/bright"
+  },
+  {
+   "name": "zap",
+   "sound": "zap/laser"
+  },
+  {
+   "name": "pluck_60",
+   "sound": "note/glass_pluck",
+   "pitch": "C4",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_63",
+   "sound": "note/glass_pluck",
+   "pitch": "D#4",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_66",
+   "sound": "note/glass_pluck",
+   "pitch": "F#4",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_69",
+   "sound": "note/glass_pluck",
+   "pitch": "A4",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_72",
+   "sound": "note/glass_pluck",
+   "pitch": "C5",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_75",
+   "sound": "note/glass_pluck",
+   "pitch": "D#5",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_78",
+   "sound": "note/glass_pluck",
+   "pitch": "F#5",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_81",
+   "sound": "note/glass_pluck",
+   "pitch": "A5",
+   "dur": 1.4
+  },
+  {
+   "name": "pluck_84",
+   "sound": "note/glass_pluck",
+   "pitch": "C6",
+   "dur": 1.4
+  },
+  {
+   "name": "bass_36",
+   "sound": "note/pluck_bass",
+   "pitch": "C2",
+   "dur": 0.9
+  },
+  {
+   "name": "bass_41",
+   "sound": "note/pluck_bass",
+   "pitch": "F2",
+   "dur": 0.9
+  },
+  {
+   "name": "bass_43",
+   "sound": "note/pluck_bass",
+   "pitch": "G2",
+   "dur": 0.9
   }
  ]
 }

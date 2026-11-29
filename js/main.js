@@ -19,10 +19,11 @@ import { createRpsMode } from './modes/rps.js';
 import { createMoleMode } from './modes/mole.js';
 import { createWordsMode } from './modes/words.js';
 import { createRhythmMode } from './modes/rhythm.js';
+import { createSlashMode } from './modes/slash.js';
 
 const $ = (s) => document.querySelector(s);
 const els = {
-  stage: $('#stage'), cam: $('#cam'), three: $('#three'), mol: $('#mol'), space: $('#space'), paint: $('#paint'),
+  stage: $('#stage'), cam: $('#cam'), three: $('#three'), mol: $('#mol'), space: $('#space'), slash: $('#slash'), paint: $('#paint'),
   fx: $('#fx'), cursor: $('#cursor'),
   top: $('#top'), back: $('#back'), rec: $('#rec'), score: $('#score'),
   side: $('#side'), rail: $('#rail'), dock: $('#dock'), tools: $('#tools'), title: $('#title'), hint: $('#hint'),
@@ -56,6 +57,7 @@ const LIST = [
   { mode: createBubbleMode(), cat: 'game' },
   { mode: createRpsMode(), cat: 'game', isNew: true },
   { mode: createRhythmMode(), cat: 'game', isNew: true },
+  { mode: createSlashMode(), cat: 'game', isNew: true },
   { mode: createMoleMode(), cat: 'learn', isNew: true },
   { mode: createWordsMode(), cat: 'learn', isNew: true },
   { mode: createToyMode('mol'), cat: 'learn' },
@@ -126,6 +128,11 @@ const GUIDES = {
     ['🎵', '왼쪽에서 <b>노래</b>를 고르고 <b>시작</b>을 가리켜요.'],
     ['⭕', '바깥 고리가 줄어들어 동그라미에 <b>딱 닿을 때</b> 검지로 콕!'],
     ['🌈', '동그라미 색과 글자는 <b>계이름</b>이에요. 잘 맞히면 노래가 완성돼요.'],
+  ] },
+  slash: { steps: [
+    ['🎶', '왼쪽에서 <b>노래</b>를 고르고 <b>시작</b>을 가리켜요. 하나 둘 셋 넷!'],
+    ['⚡', '날아온 보석이 <b>동그라미에 닿는 순간</b> 검지를 <b>휙!</b> 그어 베어요.'],
+    ['💣', '<b>폭탄</b>은 베지 말고 피해요. 잇달아 베면 콤보 점수가 올라요.'],
   ] },
   mole: { steps: [
     ['🔢', '위에 나온 <b>문제의 답</b>을 생각해요.'],
@@ -277,20 +284,25 @@ function updateDwell(hands, dt) {
   const tips = [];
   for (const h of hands) if (!h.stale) tips.push({ x: h.pts[8].x, y: h.pts[8].y, pinch: h.pinch, over: false });
   const scope = dwellScope();
+  // 자리를 모두 읽은 뒤에 한꺼번에 쓴다 (읽기·쓰기를 섞으면 버튼마다 화면 배치를 다시 계산한다)
+  const list = [];
+  const pad = 6;
   for (const el of document.querySelectorAll('.dwell')) {
     let inside = false;
     if (tips.length && (scope === document ? !el.closest('#menu, #guide') : scope.contains(el))) {
       const r = el.getBoundingClientRect();
       if (r.width) {
-  // 자리를 모두 읽은 뒤에 한꺼번에 쓴다 (읽기·쓰기를 섞으면 버튼마다 화면 배치를 다시 계산한다)
-  const list = [];
-  const pad = 6;
         for (const p of tips) {
           if (p.pinch) continue;
           if (p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad) { inside = true; p.over = true; }
         }
       }
     }
+    list.push(el, inside);
+  }
+  const pressed = [];
+  for (let i = 0; i < list.length; i += 2) {
+    const el = list[i], inside = list[i + 1], d = el._dwell;
     if (inside && !d.lock) {
       d.p += dt / d.time;
       if (d.p >= 1) { pressed.push(el); d.p = 0; }
@@ -298,11 +310,6 @@ function updateDwell(hands, dt) {
       d.p = Math.max(0, d.p - dt * 3);
       d.lock = false;
     }
-    list.push(el, inside);
-  }
-  const pressed = [];
-  for (let i = 0; i < list.length; i += 2) {
-    const el = list[i], inside = list[i + 1], d = el._dwell;
     // 바뀐 것만 쓴다
     const v = d.p.toFixed(3);
     if (d.shown !== v) { d.shown = v; el.style.setProperty('--p', v); }
@@ -558,19 +565,19 @@ function drawHands(ctx, hands) {
 
 // 버튼 위에서도 보이는 검지 커서 (맨 위 층)
 const curCtx = els.cursor.getContext('2d');
+let curDrawn = false;
 function drawCursor(tips) {
   const g = curCtx;
+  const overlay = !els.menu.hidden || guideEl;
+  const show = els.start.hidden && tips.some((p) => overlay || p.over);
+  if (!show && !curDrawn) return; // 그릴 것도 지울 것도 없다
   g.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
   g.clearRect(0, 0, app.W, app.H);
   curDrawn = show;
   if (!show) return;
   for (const p of tips) {
-let curDrawn = false;
     if (!overlay && !p.over) continue; // 놀이 중에는 버튼 위에 있을 때만
     g.save();
-  const overlay = !els.menu.hidden || guideEl;
-  const show = els.start.hidden && tips.some((p) => overlay || p.over);
-  if (!show && !curDrawn) return; // 그릴 것도 지울 것도 없다
     g.shadowColor = 'rgba(0,0,0,0.45)';
     g.shadowBlur = 8;
     g.shadowOffsetY = 2;
@@ -599,7 +606,7 @@ function compose(g, w, h) {
     g.fillRect(0, 0, w, h);
   }
   if (!els.space.hidden) { g.fillStyle = 'rgba(5, 6, 22, 0.86)'; g.fillRect(0, 0, w, h); }
-  for (const layer of [els.three, els.mol, els.space, els.paint, els.fx]) {
+  for (const layer of [els.three, els.mol, els.space, els.slash, els.paint, els.fx]) {
     if (!layer.hidden && layer.width) g.drawImage(layer, 0, 0, w, h);
   }
   // 영상 워터마크처럼 만든 사람을 남긴다
@@ -795,38 +802,38 @@ let noHandT = 0;
 let noHandShown = false;
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-  last = now;
-  app.t = now / 1000;
-
-  const hands = app.tracker.update(now, app.W, app.H);
-  const tips = updateDwell(hands, dt);
-
   step(now);
   requestAnimationFrame(frame);
 }
 if (PERF) window.__perf = { app, step, takePerf };
 
 function step(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  app.t = now / 1000;
+
+  let m = mark();
+  const hands = app.tracker.update(now, app.W, app.H);
+  lap('손', m); m = mark();
+  const tips = updateDwell(hands, dt);
+  lap('버튼', m); m = mark();
+
   const ctx = app.fx;
   ctx.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
   ctx.clearRect(0, 0, app.W, app.H);
   app.mode?.update(app, hands, dt);
-  let m = mark();
+  lap('놀이', m); m = mark();
   drawHands(ctx, hands);
-  lap('손', m); m = mark();
   drawCursor(tips);
-  lap('버튼', m); m = mark();
+  lap('손그림', m);
+  tickPerf(now);
   if (rec) recordFrame(now);
 
   if (hands.length) {
     noHandT = 0;
     if (noHandShown) { noHandShown = false; setHint(''); }
-  lap('놀이', m); m = mark();
   } else if (app.mode) {
     noHandT += dt;
-  lap('손그림', m);
-  tickPerf(now);
     if (noHandT > 5 && !noHandShown) {
       noHandShown = true;
       setHint(app.demo ? '🖱️ 마우스를 화면 위에서 움직여 보세요' : '👋 손을 카메라에 보여 주세요', 0);
